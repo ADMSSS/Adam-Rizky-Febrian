@@ -66,7 +66,7 @@ export function AdamSettingsBar() {
 
   return (
     <>
-      <header className="fixed top-5 left-1/2 z-40 -translate-x-1/2">
+      <header className="fixed top-5 left-1/2 z-[60] -translate-x-1/2">
         <nav
           aria-label="Primary controls"
           className="flex items-center gap-1 rounded-full border border-slate-border bg-slate-surface/85 px-2 py-1.5 backdrop-blur-md"
@@ -74,9 +74,17 @@ export function AdamSettingsBar() {
           <Link
             href="/"
             aria-label="Go to home"
-            onClick={() => {
+            onClick={(e) => {
               soundEngine.playClick();
               setSettingsOpen(false);
+              if (pathname === '/') {
+                e.preventDefault();
+                try {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch {
+                  // Ignore in test environments
+                }
+              }
             }}
             className="flex h-10 w-10 items-center justify-center rounded-full text-crisp transition-colors hover:bg-obsidian-base hover:text-gold"
           >
@@ -127,7 +135,7 @@ export function AdamSettingsBar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-30 flex items-center justify-center bg-obsidian/80 px-4 pt-20 pb-8 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/92 px-4 pt-20 pb-8 backdrop-blur-md"
             onClick={() => setSettingsOpen(false)}
           >
             <motion.div
@@ -179,9 +187,41 @@ export function AdamSettingsBar() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-mono text-xs uppercase tracking-[0.18em] text-slate-muted">
+                    Audio
+                  </span>
+                  <div role="group" aria-label="Audio" className="flex gap-1.5">
+                    {(
+                      [
+                        { value: false, label: 'Off' },
+                        { value: true, label: 'On' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        aria-pressed={audioEnabled === opt.value}
+                        onClick={() => {
+                          if (audioEnabled !== opt.value) {
+                            toggleAudio();
+                          }
+                        }}
+                        className={`min-h-10 rounded-md border px-3 font-mono text-xs transition-colors ${
+                          audioEnabled === opt.value
+                            ? 'border-gold bg-gold font-semibold text-obsidian'
+                            : 'border-slate-border bg-slate-surface text-crisp hover:border-gold/60'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-mono text-xs uppercase tracking-[0.18em] text-slate-muted">
                     3D Graphics
                   </span>
-                  <div className="flex gap-1.5">
+                  <div role="group" aria-label="3D Graphics" className="flex gap-1.5">
                     {QUALITY_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
@@ -206,7 +246,7 @@ export function AdamSettingsBar() {
                   <span className="font-mono text-xs uppercase tracking-[0.18em] text-slate-muted">
                     Motion
                   </span>
-                  <div className="flex gap-1.5">
+                  <div role="group" aria-label="Motion" className="flex gap-1.5">
                     {MOTION_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}

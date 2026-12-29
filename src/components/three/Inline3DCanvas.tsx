@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { usePortfolioStore } from '@/lib/store/portfolio-store';
+import { useOptionalPortfolioStore } from '@/lib/store/portfolio-store';
 import {
   DEFAULT_BG3D_CONFIG,
   type Bg3dConfig,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/types';
 import { GlbModelViewer } from './GlbModelViewer';
 import { ProceduralBackdrop } from './ProceduralBackdrop';
+import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 
 interface Inline3DCanvasProps {
   readonly modelUrl?: string | null;
@@ -32,39 +33,55 @@ export function Inline3DCanvas({
   className = 'h-full w-full',
 }: Inline3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(forceMount);
+  // Deterministic SSR-safe defaults; WebGL mounts only after client hydration
+  const [mounted, setMounted] = useState(false);
+  const [observedInView, setObservedInView] = useState(false);
 
-  let graphicsQuality: 'high' | 'balanced' | 'off' = 'high';
-  let effectiveReducedMotion = false;
-  try {
-    const store = usePortfolioStore();
-    graphicsQuality = store.graphicsQuality;
-    effectiveReducedMotion = store.effectiveReducedMotion;
-  } catch {
-    // Allow standalone usage inside /admin Live 3D Studio without PublicShell provider
-  }
+  const store = useOptionalPortfolioStore();
+  const graphicsQuality = store?.graphicsQuality ?? 'high';
+  const effectiveReducedMotion = store?.effectiveReducedMotion ?? false;
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setMounted(true);
+      if (forceMount || typeof IntersectionObserver === 'undefined') {
+        setObservedInView(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [forceMount]);
 
   useEffect(() => {
     if (forceMount) {
-      setInView(true);
       return;
     }
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
-      setInView(true);
       return;
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
-        setInView(visible);
+        setObservedInView(visible);
       },
       { rootMargin: '120px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [forceMount]);
+
+  const shouldRenderCanvas = mounted && (forceMount || observedInView);
+
+  const fallbackPanel = (
+    <div
+      className={`cosmic-css-fallback flex items-center justify-center border border-slate-border ${className}`}
+    >
+      <span className="font-mono text-xs uppercase tracking-widest text-slate-muted">
+        3D paused (Fallback)
+      </span>
+    </div>
+  );
 
   if (!forceMount && graphicsQuality === 'off') {
     return (
@@ -81,40 +98,42 @@ export function Inline3DCanvas({
 
   return (
     <div ref={containerRef} className={className}>
-      {inView ? (
-        <Canvas
-          dpr={graphicsQuality === 'high' ? [1, 2] : [1, 1.25]}
-          camera={{ position: [0, 0, 4.4], fov: 42 }}
-          gl={{ antialias: true, alpha: true }}
-        >
-          <ambientLight intensity={0.45} color="#F5F5F7" />
-          <directionalLight position={[4, 5, 4]} intensity={1.8} color="#E0BF7A" />
-          <directionalLight position={[-4, -2, 3]} intensity={0.9} color="#F5F5F7" />
+      {shouldRenderCanvas ? (
+        <WebGLErrorBoundary fallback={fallbackPanel}>
+          <Canvas
+            dpr={graphicsQuality === 'high' ? [1, 2] : [1, 1.25]}
+            camera={{ position: [0, 0, 4.4], fov: 42 }}
+            gl={{ antialias: true, alpha: true }}
+          >
+            <ambientLight intensity={0.45} color="#F5F5F7" />
+            <directionalLight position={[4, 5, 4]} intensity={1.8} color="#E0BF7A" />
+            <directionalLight position={[-4, -2, 3]} intensity={0.9} color="#F5F5F7" />
 
-          {modelUrl ? (
-            <GlbModelViewer
-              url={modelUrl}
-              config={config}
-              fallbackPreset={preset}
-              reducedMotion={effectiveReducedMotion}
-            />
-          ) : (
-            <ProceduralBackdrop
-              preset={preset}
-              config={config}
-              reducedMotion={effectiveReducedMotion}
-            />
-          )}
+            {modelUrl ? (
+              <GlbModelViewer
+                url={modelUrl}
+                config={config}
+                fallbackPreset={preset}
+                reducedMotion={effectiveReducedMotion}
+              />
+            ) : (
+              <ProceduralBackdrop
+                preset={preset}
+                config={config}
+                reducedMotion={effectiveReducedMotion}
+              />
+            )}
 
-          {orbitEnabled ? (
-            <OrbitControls
-              enablePan={false}
-              enableZoom={interactiveOrbit}
-              enableRotate={interactiveOrbit}
-              autoRotate={false}
-            />
-          ) : null}
-        </Canvas>
+            {orbitEnabled ? (
+              <OrbitControls
+                enablePan={false}
+                enableZoom={interactiveOrbit}
+                enableRotate={interactiveOrbit}
+                autoRotate={false}
+              />
+            ) : null}
+          </Canvas>
+        </WebGLErrorBoundary>
       ) : null}
     </div>
   );

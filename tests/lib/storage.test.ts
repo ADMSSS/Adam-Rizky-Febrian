@@ -14,11 +14,18 @@ const ORIGINAL_ENV = { ...process.env };
 const TEST_UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'test-uploads-task4');
 
 function makeValidGlbBuffer(): Buffer {
-  const buf = Buffer.alloc(32);
-  buf.write('glTF', 0, 'ascii');
-  buf.writeUInt32LE(2, 4);
-  buf.writeUInt32LE(32, 8);
-  return buf;
+  const rawJson = Buffer.from(JSON.stringify({ asset: { version: '2.0' } }), 'utf8');
+  const padLen = (4 - (rawJson.length % 4)) % 4;
+  const jsonData = Buffer.concat([rawJson, Buffer.alloc(padLen, 0x20)]);
+  const chunkHeader = Buffer.alloc(8);
+  chunkHeader.writeUInt32LE(jsonData.length, 0);
+  chunkHeader.writeUInt32LE(0x4e4f534a, 4);
+  const totalLen = 12 + 8 + jsonData.length;
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(totalLen, 8);
+  return Buffer.concat([header, chunkHeader, jsonData]);
 }
 
 describe('storage validators & two-step local upload flow', () => {
@@ -146,7 +153,7 @@ describe('storage validators & two-step local upload flow', () => {
       { params: Promise.resolve({ path: segments }) }
     );
     expect(rangeRes.status).toBe(206);
-    expect(rangeRes.headers.get('content-range')).toBe('bytes 0-15/32');
+    expect(rangeRes.headers.get('content-range')).toBe(`bytes 0-15/${glb.length}`);
     expect(rangeRes.headers.get('accept-ranges')).toBe('bytes');
 
     // Traversal over HTTP must return 400

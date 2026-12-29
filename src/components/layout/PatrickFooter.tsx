@@ -131,7 +131,7 @@ export function PatrickFooter({ settings }: PatrickFooterProps) {
         </div>
 
         <div className="mt-16 overflow-hidden">
-          <p className="select-none font-display text-[clamp(3.1rem,13vw,11.5rem)] font-extrabold leading-[0.88] tracking-[-0.04em] text-pure">
+          <p className="select-none font-display text-[clamp(2.4rem,9.2vw,8.4rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-pure">
             {wordmarkBase}
             {hasTrailingDot ? <span className="text-gold">.</span> : null}
           </p>

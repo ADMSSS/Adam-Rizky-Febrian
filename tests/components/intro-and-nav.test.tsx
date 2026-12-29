@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { PortfolioProvider, usePortfolioStore } from '@/lib/store/portfolio-store';
 import { DEFAULT_BG3D_CONFIG, type SiteSettingsDTO } from '@/lib/types';
@@ -122,7 +122,7 @@ describe('JDN Intro Portal, Adam Settings Bar & CosmicStage', () => {
     expect(screen.queryByRole('button', { name: /enter portfolio/i })).not.toBeInTheDocument();
   });
 
-  it('opens Adam Settings menu with 01-05 navigation, toggles Audio, 3D quality, and Replay Intro', () => {
+  it('opens Adam Settings menu with 01-05 navigation, toggles Audio, 3D quality, and Replay Intro', async () => {
     window.sessionStorage.setItem('portfolio_portal_entered', '1');
     render(
       <PortfolioProvider>
@@ -130,7 +130,7 @@ describe('JDN Intro Portal, Adam Settings Bar & CosmicStage', () => {
       </PortfolioProvider>
     );
 
-    const audioBtn = screen.getByRole('button', { name: /toggle audio/i });
+    const audioBtn = await screen.findByRole('button', { name: /toggle audio/i });
     expect(audioBtn).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(audioBtn);
     expect(audioBtn).toHaveAttribute('aria-pressed', 'true');
@@ -140,7 +140,8 @@ describe('JDN Intro Portal, Adam Settings Bar & CosmicStage', () => {
     expect(screen.getByText('02')).toBeInTheDocument();
     expect(screen.getByText('05')).toBeInTheDocument();
 
-    const offBtn = screen.getByRole('button', { name: /^off$/i });
+    const qualityGroup = screen.getByRole('group', { name: /3d graphics/i });
+    const offBtn = within(qualityGroup).getByRole('button', { name: /^off$/i });
     fireEvent.click(offBtn);
     expect(window.localStorage.getItem('portfolio_graphics_quality')).toBe('off');
 

@@ -222,6 +222,20 @@ export function ProfileAdminClient({
           placeholder="Showreel URL (leave empty to show curated placeholder stage)"
           className="min-h-10 w-full rounded-lg border border-slate-border bg-obsidian px-3 font-mono text-xs text-pure"
         />
+        <UploadDropzone
+          label="Upload Showreel Poster Image (.webp/.png/.jpg)"
+          hint="Optional thumbnail shown before showreel playback begins (Max 10 MB)."
+          kind="image"
+          folder="showreel"
+          accept=".png,.jpg,.jpeg,.webp"
+          onUploaded={(url) => update('showreelPosterUrl', url)}
+        />
+        <input
+          value={form.showreelPosterUrl}
+          onChange={(e) => update('showreelPosterUrl', e.target.value)}
+          placeholder="Showreel Poster URL (optional)"
+          className="min-h-10 w-full rounded-lg border border-slate-border bg-obsidian px-3 font-mono text-xs text-pure"
+        />
       </section>
 
       {/* Let's Get to Work Portrait or 3D Character Backdrop */}
@@ -285,14 +299,34 @@ export function ProfileAdminClient({
         </div>
 
         {form.ctaBackdropType === 'image' ? (
-          <UploadDropzone
-            label="Upload Portrait Photo (.webp/.png/.jpg)"
-            hint="Max 10 MB. Displayed behind Let's Get to Work with dark vignette."
-            kind="image"
-            folder="profile"
-            accept=".png,.jpg,.jpeg,.webp"
-            onUploaded={(url) => update('ctaBackdropUrl', url)}
-          />
+          <div className="space-y-3">
+            <UploadDropzone
+              label="Upload Portrait Photo (.webp/.png/.jpg)"
+              hint="Max 10 MB. Displayed behind Let's Get to Work with dark vignette."
+              kind="image"
+              folder="profile"
+              accept=".png,.jpg,.jpeg,.webp"
+              onUploaded={(url) => update('ctaBackdropUrl', url)}
+            />
+            {form.ctaBackdropUrl ? (
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-border bg-obsidian p-3">
+                <img
+                  src={form.ctaBackdropUrl}
+                  alt="Portrait backdrop preview"
+                  width={120}
+                  height={80}
+                  className="h-20 w-28 rounded-lg object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => update('ctaBackdropUrl', '')}
+                  className="min-h-10 rounded-lg border border-slate-border px-3 font-mono text-xs text-slate-muted hover:border-gold hover:text-gold"
+                >
+                  Clear Portrait
+                </button>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {form.ctaBackdropType === 'glb' ? (

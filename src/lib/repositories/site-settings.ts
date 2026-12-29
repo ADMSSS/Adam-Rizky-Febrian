@@ -110,6 +110,9 @@ export function createSiteSettingsRepo(client: PrismaClient = defaultPrisma) {
         where: { id: 'default' },
       });
 
+      const { ctaBackdrop3dConfig: fallbackConfig, ...fallbackColumns } =
+        FALLBACK_SETTINGS;
+
       const saved = existing
         ? await client.siteSettings.update({
             where: { id: 'default' },
@@ -117,9 +120,9 @@ export function createSiteSettingsRepo(client: PrismaClient = defaultPrisma) {
           })
         : await client.siteSettings.create({
             data: {
-              ...FALLBACK_SETTINGS,
+              ...fallbackColumns,
               ctaBackdrop3dConfigJson: JSON.stringify(
-                ctaBackdrop3dConfig ?? DEFAULT_BG3D_CONFIG
+                ctaBackdrop3dConfig ?? fallbackConfig
               ),
               ...patch,
             },

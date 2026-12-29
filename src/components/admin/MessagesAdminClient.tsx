@@ -1,11 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Archive, Check, Mail, Trash2 } from 'lucide-react';
+import { Archive, Check, Mail, MailOpen, Trash2 } from 'lucide-react';
 import type { ContactMessageDTO, MessageStatus } from '@/lib/types';
 
 interface MessagesAdminClientProps {
   readonly initialMessages: readonly ContactMessageDTO[];
+}
+
+function formatUtcTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 export function MessagesAdminClient({
@@ -14,6 +20,7 @@ export function MessagesAdminClient({
   const [messages, setMessages] =
     useState<readonly ContactMessageDTO[]>(initialMessages);
   const [filter, setFilter] = useState<'all' | MessageStatus>('all');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const filtered = useMemo(() => {
     if (filter === 'all') return messages;
@@ -21,21 +28,37 @@ export function MessagesAdminClient({
   }, [messages, filter]);
 
   const updateStatus = async (id: string, status: MessageStatus) => {
-    const res = await fetch(`/api/admin/messages/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) return;
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, status } : m))
-    );
+    setErrorMsg('');
+    try {
+      const res = await fetch(`/api/admin/messages/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        setErrorMsg('Could not update message status.');
+        return;
+      }
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, status } : m))
+      );
+    } catch {
+      setErrorMsg('Network error while updating message.');
+    }
   };
 
   const removeMessage = async (id: string) => {
-    const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
-    if (!res.ok) return;
-    setMessages((prev) => prev.filter((m) => m.id !== id));
+    setErrorMsg('');
+    try {
+      const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        setErrorMsg('Could not delete message.');
+        return;
+      }
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    } catch {
+      setErrorMsg('Network error while deleting message.');
+    }
   };
 
   return (
@@ -50,7 +73,7 @@ export function MessagesAdminClient({
           </h1>
         </div>
 
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {(['all', 'unread', 'read', 'archived'] as const).map((tab) => (
             <button
               key={tab}
@@ -67,6 +90,12 @@ export function MessagesAdminClient({
           ))}
         </div>
       </header>
+
+      {errorMsg ? (
+        <p role="alert" className="font-mono text-xs text-gold-bright">
+          {errorMsg}
+        </p>
+      ) : null}
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-slate-border bg-obsidian-base p-10 text-center">
@@ -99,7 +128,7 @@ export function MessagesAdminClient({
                     </span>
                   </div>
                   <p className="mt-1 font-mono text-xs text-slate-muted">
-                    {msg.email} · {new Date(msg.createdAt).toLocaleString()}
+                    {msg.email} · {formatUtcTimestamp(msg.createdAt)}
                   </p>
                 </div>
 
@@ -120,7 +149,16 @@ export function MessagesAdminClient({
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Mark Read
                     </button>
-                  ) : null}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void updateStatus(msg.id, 'unread')}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-border px-3 font-mono text-xs text-slate-muted hover:border-gold hover:text-crisp"
+                    >
+                      <MailOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      Mark Unread
+                    </button>
+                  )}
                   {msg.status !== 'archived' ? (
                     <button
                       type="button"

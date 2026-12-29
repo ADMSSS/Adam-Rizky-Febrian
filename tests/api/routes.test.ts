@@ -38,6 +38,7 @@ describe('public & admin API routes', () => {
   beforeEach(() => {
     process.env.ADMIN_SESSION_SECRET = 'test-secret-with-more-than-32-characters-0005';
     process.env.RESEND_API_KEY = '';
+    process.env.TRUST_PROXY_HOPS = '1';
     resetContactRateLimiter();
   });
 

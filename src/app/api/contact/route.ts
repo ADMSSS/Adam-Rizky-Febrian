@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleApiError } from '@/lib/http/api-error';
+import { handleApiError, readJsonWithLimit } from '@/lib/http/api-error';
 import { sendContactEmailNotification } from '@/lib/mail/notify';
 import { createMessage } from '@/lib/repositories/messages';
 import { createRateLimiter, extractClientIp } from '@/lib/security/rate-limit';
@@ -26,12 +26,9 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { success: false, error: 'Invalid JSON payload.' },
-      { status: 400 }
-    );
+    body = await readJsonWithLimit(request, 16 * 1024);
+  } catch (err) {
+    return handleApiError(err);
   }
 
   try {

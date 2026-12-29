@@ -13,6 +13,8 @@ export async function sendContactEmailNotification(
     return false;
   }
 
+  const cleanHeader = (value: string) => value.replace(/[\r\n]+/g, ' ').trim();
+
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -24,7 +26,7 @@ export async function sendContactEmailNotification(
         from,
         to: [to],
         reply_to: message.email,
-        subject: `[Portfolio] ${message.inquiryType} from ${message.name}`,
+        subject: `[Portfolio] ${cleanHeader(message.inquiryType)} from ${cleanHeader(message.name)}`,
         text: [
           `Name: ${message.name}`,
           `Email: ${message.email}`,

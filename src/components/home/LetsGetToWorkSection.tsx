@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Check, Copy, Send } from 'lucide-react';
 import { Inline3DCanvas } from '@/components/three/Inline3DCanvas';
 import { soundEngine } from '@/lib/audio/synth';
@@ -18,7 +18,7 @@ const INQUIRY_OPTIONS = [
   'Full-Time Role / Multi-Discipline',
 ] as const;
 
-export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
+function ContactFormCard() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [inquiryType, setInquiryType] = useState<string>(INQUIRY_OPTIONS[0]);
@@ -26,18 +26,6 @@ export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
   const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorText, setErrorText] = useState('');
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyEmail = async () => {
-    soundEngine.playClick();
-    try {
-      await navigator.clipboard.writeText(settings.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback: mailto still available
-    }
-  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -93,12 +81,154 @@ export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
   };
 
   return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="space-y-4 rounded-2xl border border-slate-border bg-slate-surface/80 p-6 backdrop-blur-md sm:p-8"
+    >
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="contact-name"
+            className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
+          >
+            Your Name
+          </label>
+          <input
+            id="contact-name"
+            name="name"
+            type="text"
+            required
+            placeholder="Your name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="contact-email"
+            className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
+          >
+            Email Address
+          </label>
+          <input
+            id="contact-email"
+            name="email"
+            type="email"
+            required
+            placeholder="you@domain.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor="contact-inquiry"
+          className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
+        >
+          Project / Inquiry Type
+        </label>
+        <select
+          id="contact-inquiry"
+          name="inquiryType"
+          value={inquiryType}
+          onChange={(e) => setInquiryType(e.target.value)}
+          className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure focus:border-gold"
+        >
+          {INQUIRY_OPTIONS.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label
+          htmlFor="contact-message"
+          className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
+        >
+          Message
+        </label>
+        <textarea
+          id="contact-message"
+          name="message"
+          rows={4}
+          required
+          placeholder="Tell me about your project, goals, or role..."
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className="w-full rounded-lg border border-slate-border bg-obsidian p-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
+        />
+      </div>
+
+      {status === 'error' && errorText ? (
+        <p role="alert" className="font-mono text-xs text-gold-bright">
+          {errorText}
+        </p>
+      ) : null}
+
+      {status === 'success' ? (
+        <p role="status" className="rounded-lg border border-gold/50 bg-obsidian px-4 py-3 font-mono text-xs text-gold">
+          Message received. Thank you for reaching out.
+        </p>
+      ) : null}
+
+      <button
+        type="submit"
+        disabled={status === 'submitting'}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-6 font-sans text-sm font-semibold text-obsidian transition-colors hover:bg-gold-bright disabled:opacity-60"
+      >
+        <Send className="h-4 w-4" aria-hidden="true" />
+        {status === 'submitting' ? 'Sending...' : 'Send Message'}
+      </button>
+    </form>
+  );
+}
+
+export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
+  const [copied, setCopied] = useState(false);
+
+  const proceduralConfig = useMemo(
+    () => ({ ...settings.ctaBackdrop3dConfig, scale: 1.25 }),
+    [settings.ctaBackdrop3dConfig]
+  );
+
+  const handleCopyEmail = async () => {
+    soundEngine.playClick();
+    try {
+      await navigator.clipboard.writeText(settings.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback: mailto still available
+    }
+  };
+
+  return (
     <section
       id="contact"
       className="mx-auto w-full max-w-7xl px-6 py-24 sm:px-10 lg:px-14"
     >
       <div className="relative overflow-hidden rounded-3xl border border-slate-border bg-obsidian-base">
-        {/* Atmospheric Portrait OR 3D Character Backdrop */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -124,12 +254,11 @@ export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
             <div className="absolute inset-0 opacity-55">
               <Inline3DCanvas
                 preset="crystal-polyhedron"
-                config={{ ...settings.ctaBackdrop3dConfig, scale: 1.25 }}
+                config={proceduralConfig}
               />
             </div>
           )}
 
-          {/* Directional obsidian gradient for guaranteed WCAG AA legibility */}
           <div className="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/80 to-obsidian/70" />
         </div>
 
@@ -154,7 +283,7 @@ export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${settings.email}`}
-                  className="font-mono text-sm text-pure underline decoration-gold/60 underline-offset-4 transition-colors hover:text-gold"
+                  className="break-all font-mono text-sm text-pure underline decoration-gold/60 underline-offset-4 transition-colors hover:text-gold"
                 >
                   {settings.email}
                 </a>
@@ -181,127 +310,7 @@ export function LetsGetToWorkSection({ settings }: LetsGetToWorkSectionProps) {
           </div>
 
           <div className="lg:col-span-6">
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="space-y-4 rounded-2xl border border-slate-border bg-slate-surface/80 p-6 backdrop-blur-md sm:p-8"
-            >
-              {/* Hidden honeypot field */}
-              <div className="hidden" aria-hidden="true">
-                <label htmlFor="contact-website">Website</label>
-                <input
-                  id="contact-website"
-                  name="website"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="contact-name"
-                    className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
-                  >
-                    Your Name
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="name"
-                    type="text"
-                    required
-                    placeholder="Your name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
-                  >
-                    Email Address
-                  </label>
-                  <input
-                    id="contact-email"
-                    name="email"
-                    type="email"
-                    required
-                    placeholder="you@domain.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="contact-inquiry"
-                  className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
-                >
-                  Project / Inquiry Type
-                </label>
-                <select
-                  id="contact-inquiry"
-                  name="inquiryType"
-                  value={inquiryType}
-                  onChange={(e) => setInquiryType(e.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-slate-border bg-obsidian px-3.5 text-sm text-pure focus:border-gold"
-                >
-                  {INQUIRY_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="contact-message"
-                  className="mb-1.5 block font-mono text-xs uppercase tracking-[0.14em] text-crisp"
-                >
-                  Message
-                </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  rows={4}
-                  required
-                  placeholder="Tell me about your project, goals, or role..."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="w-full rounded-lg border border-slate-border bg-obsidian p-3.5 text-sm text-pure placeholder:text-slate-muted focus:border-gold"
-                />
-              </div>
-
-              {status === 'error' && errorText ? (
-                <p role="alert" className="font-mono text-xs text-gold-bright">
-                  {errorText}
-                </p>
-              ) : null}
-
-              {status === 'success' ? (
-                <p role="status" className="rounded-lg border border-gold/50 bg-obsidian px-4 py-3 font-mono text-xs text-gold">
-                  Message received. Thank you for reaching out.
-                </p>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={status === 'submitting'}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-6 font-sans text-sm font-semibold text-obsidian transition-colors hover:bg-gold-bright disabled:opacity-60"
-              >
-                <Send className="h-4 w-4" aria-hidden="true" />
-                {status === 'submitting' ? 'Sending...' : 'Send Message'}
-              </button>
-            </form>
+            <ContactFormCard />
           </div>
         </div>
       </div>

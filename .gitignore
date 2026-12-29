@@ -3,14 +3,15 @@
 /.pnp
 .pnp.*
 
-# Next.js
+# Next.js & TypeScript build artifacts
 /.next/
 /out/
+next-env.d.ts
+tsconfig.tsbuildinfo
 
-# Environment
-.env
-.env.local
-.env.*.local
+# Environment (ignore all .env* except .env.example)
+.env*
+!.env.example
 
 # Runtime SQLite database & local uploads
 /data/

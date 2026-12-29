@@ -26,7 +26,8 @@ export function shouldShowIntroForPath(
   return pathname === '/' && !portalEntered;
 }
 
-interface PortfolioStoreValue {
+export interface PortfolioStoreValue {
+  readonly hydrated: boolean;
   readonly portalEntered: boolean;
   readonly portalTransitioning: boolean;
   readonly enterPortal: () => void;
@@ -49,22 +50,44 @@ interface PortfolioStoreValue {
 
 const PortfolioContext = createContext<PortfolioStoreValue | null>(null);
 
-function detectInitialQuality(): GraphicsQuality {
-  if (typeof window === 'undefined') return 'high';
-  const saved = window.localStorage.getItem(STORAGE_QUALITY_KEY);
-  if (saved === 'high' || saved === 'balanced' || saved === 'off') {
-    return saved;
+function safeSessionGet(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
   }
-  const isSmallOrTouch =
-    window.innerWidth < 768 ||
-    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
-  return isSmallOrTouch ? 'balanced' : 'high';
 }
 
-function detectInitialMotion(): MotionMode {
-  if (typeof window === 'undefined') return 'auto';
-  const saved = window.localStorage.getItem(STORAGE_MOTION_KEY);
-  return saved === 'reduced' ? 'reduced' : 'auto';
+function safeSessionSet(key: string, value: string): void {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Storage unavailable in restricted privacy contexts
+  }
+}
+
+function safeSessionRemove(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function safeLocalGet(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeLocalSet(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function PortfolioProvider({
@@ -72,23 +95,55 @@ export function PortfolioProvider({
 }: {
   readonly children: React.ReactNode;
 }) {
-  const [portalEntered, setPortalEntered] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.sessionStorage.getItem(SESSION_PORTAL_KEY) === '1';
-  });
+  // Deterministic SSR-safe defaults; client storage hydrates in useEffect
+  const [hydrated, setHydrated] = useState(false);
+  const [portalEntered, setPortalEntered] = useState(false);
   const [portalTransitioning, setPortalTransitioning] = useState(false);
   const [logoHovered, setLogoHovered] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
-  const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>(
-    () => detectInitialQuality()
-  );
-  const [motionMode, setMotionModeState] = useState<MotionMode>(() =>
-    detectInitialMotion()
-  );
+  const [graphicsQuality, setGraphicsQualityState] =
+    useState<GraphicsQuality>('high');
+  const [motionMode, setMotionModeState] = useState<MotionMode>('auto');
   const [osReducedMotion, setOsReducedMotion] = useState(false);
   const [hoveredProject, setHoveredProject] = useState<ProjectDTO | null>(null);
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audioEnabledRef = useRef(false);
+
+  useEffect(() => {
+    const entered = safeSessionGet(SESSION_PORTAL_KEY) === '1';
+    const savedQuality = safeLocalGet(STORAGE_QUALITY_KEY);
+    const savedMotion = safeLocalGet(STORAGE_MOTION_KEY);
+
+    let nextQuality: GraphicsQuality = 'high';
+    if (
+      savedQuality === 'high' ||
+      savedQuality === 'balanced' ||
+      savedQuality === 'off'
+    ) {
+      nextQuality = savedQuality;
+    } else {
+      const isSmallOrTouch =
+        window.innerWidth < 768 ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+      nextQuality = isSmallOrTouch ? 'balanced' : 'high';
+    }
+
+    const nextMotion: MotionMode =
+      savedMotion === 'reduced' ? 'reduced' : 'auto';
+
+    // Schedule hydration state updates asynchronously to avoid synchronous setState in effect warnings
+    const rafId = window.requestAnimationFrame(() => {
+      if (entered) setPortalEntered(true);
+      setGraphicsQualityState(nextQuality);
+      setMotionModeState(nextMotion);
+      setHydrated(true);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -114,9 +169,7 @@ export function PortfolioProvider({
     soundEngine.playPortalEnter();
     setPortalTransitioning(true);
     setPortalEntered(true);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(SESSION_PORTAL_KEY, '1');
-    }
+    safeSessionSet(SESSION_PORTAL_KEY, '1');
     if (transitionTimerRef.current) {
       clearTimeout(transitionTimerRef.current);
     }
@@ -130,37 +183,32 @@ export function PortfolioProvider({
     setSettingsOpen(false);
     setHoveredProject(null);
     setPortalEntered(false);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(SESSION_PORTAL_KEY);
-      try {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } catch {
-        // Non-browser test environments
-      }
+    safeSessionRemove(SESSION_PORTAL_KEY);
+    try {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } catch {
+      // Non-browser test environments
     }
   }, []);
 
   const toggleAudio = useCallback(() => {
-    setAudioEnabled((prev) => {
-      const next = !prev;
-      soundEngine.setEnabled(next);
-      if (next) soundEngine.playClick();
-      return next;
-    });
+    const next = !audioEnabledRef.current;
+    audioEnabledRef.current = next;
+    setAudioEnabled(next);
+    soundEngine.setEnabled(next);
+    if (next) {
+      soundEngine.playClick();
+    }
   }, []);
 
   const setGraphicsQuality = useCallback((quality: GraphicsQuality) => {
     setGraphicsQualityState(quality);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(STORAGE_QUALITY_KEY, quality);
-    }
+    safeLocalSet(STORAGE_QUALITY_KEY, quality);
   }, []);
 
   const setMotionMode = useCallback((mode: MotionMode) => {
     setMotionModeState(mode);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(STORAGE_MOTION_KEY, mode);
-    }
+    safeLocalSet(STORAGE_MOTION_KEY, mode);
   }, []);
 
   const shouldShowIntro = useCallback(
@@ -170,6 +218,7 @@ export function PortfolioProvider({
 
   const value = useMemo<PortfolioStoreValue>(
     () => ({
+      hydrated,
       portalEntered,
       portalTransitioning,
       enterPortal,
@@ -190,6 +239,7 @@ export function PortfolioProvider({
       shouldShowIntro,
     }),
     [
+      hydrated,
       portalEntered,
       portalTransitioning,
       enterPortal,
@@ -209,6 +259,10 @@ export function PortfolioProvider({
   );
 
   return React.createElement(PortfolioContext.Provider, { value }, children);
+}
+
+export function useOptionalPortfolioStore(): PortfolioStoreValue | null {
+  return useContext(PortfolioContext);
 }
 
 export function usePortfolioStore(): PortfolioStoreValue {

@@ -32,6 +32,7 @@
     background-color: var(--color-obsidian);
     color: var(--color-white);
     color-scheme: dark;
+    overflow-x: clip;
     scroll-behavior: smooth;
   }
 

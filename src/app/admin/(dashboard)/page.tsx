@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireAdminPageSession } from '@/lib/auth/session';
 import { listAllProjects } from '@/lib/repositories/projects';
 import { listMessages } from '@/lib/repositories/messages';
 import { listCapabilities, listExperiences } from '@/lib/repositories/content';
@@ -7,6 +8,7 @@ import { getSiteSettings } from '@/lib/repositories/site-settings';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOverviewPage() {
+  await requireAdminPageSession();
   const [projects, messages, capabilities, experiences, settings] =
     await Promise.all([
       listAllProjects(),

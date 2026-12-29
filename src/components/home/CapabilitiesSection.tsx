@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { BrandMark } from '@/components/brand/BrandMark';
-import { usePortfolioStore } from '@/lib/store/portfolio-store';
+import { useOptionalPortfolioStore } from '@/lib/store/portfolio-store';
 import type { CapabilityDTO } from '@/lib/types';
 
 interface CapabilitiesSectionProps {
@@ -13,7 +13,7 @@ interface CapabilitiesSectionProps {
 const CARD_TONES = [
   'bg-slate-surface border-gold/45 text-pure',
   'bg-obsidian-base border-slate-border text-crisp',
-  'bg-[#101016] border-gold/30 text-pure',
+  'bg-obsidian-base border-gold/30 text-pure',
   'bg-obsidian border-slate-border text-crisp',
 ] as const;
 
@@ -21,7 +21,20 @@ const CARD_TILTS = [-2.5, 1.5, -1.8, 2.2] as const;
 
 export function CapabilitiesSection({ capabilities }: CapabilitiesSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const { effectiveReducedMotion } = usePortfolioStore();
+  const store = useOptionalPortfolioStore();
+  const effectiveReducedMotion = store?.effectiveReducedMotion ?? false;
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  const enableDynamicDeck = !effectiveReducedMotion && isDesktop;
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -33,7 +46,7 @@ export function CapabilitiesSection({ capabilities }: CapabilitiesSectionProps) 
     <section
       id="capabilities"
       ref={sectionRef}
-      className="relative mx-auto w-full max-w-7xl px-6 py-28 sm:px-10 lg:px-14"
+      className="relative mx-auto w-full max-w-7xl overflow-x-clip px-6 py-28 sm:px-10 lg:px-14"
     >
       <div className="mx-auto mb-16 max-w-3xl text-center">
         <p className="font-mono text-xs uppercase tracking-[0.28em] text-gold">
@@ -48,18 +61,20 @@ export function CapabilitiesSection({ capabilities }: CapabilitiesSectionProps) 
       </div>
 
       <motion.div
-        style={effectiveReducedMotion ? undefined : { x: trackX }}
+        style={enableDynamicDeck ? { x: trackX } : undefined}
         className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
       >
         {capabilities.map((cap, idx) => {
           const tone = CARD_TONES[idx % CARD_TONES.length];
-          const tilt = effectiveReducedMotion ? 0 : (CARD_TILTS[idx % CARD_TILTS.length] ?? 0);
+          const tilt = enableDynamicDeck
+            ? (CARD_TILTS[idx % CARD_TILTS.length] ?? 0)
+            : 0;
 
           return (
             <motion.article
               key={cap.id}
               initial={false}
-              whileHover={effectiveReducedMotion ? undefined : { rotate: 0, y: -8 }}
+              whileHover={enableDynamicDeck ? { rotate: 0, y: -8 } : undefined}
               style={{ rotate: tilt }}
               transition={{ type: 'spring', stiffness: 260, damping: 22 }}
               className={`flex min-h-[370px] flex-col justify-between rounded-2xl border p-6 transition-colors hover:border-gold ${tone}`}

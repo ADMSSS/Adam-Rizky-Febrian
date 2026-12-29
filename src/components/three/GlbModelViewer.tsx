@@ -61,7 +61,7 @@ function LoadedGlbScene({
   readonly config: Bg3dConfig;
   readonly reducedMotion: boolean;
 }) {
-  const gltf = useGLTF(url, true);
+  const gltf = useGLTF(url, false);
   const groupRef = useRef<THREE.Group>(null);
 
   const normalized = useMemo(() => {

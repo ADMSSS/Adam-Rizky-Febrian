@@ -32,6 +32,7 @@ function ShellInner({ settings, children }: PublicShellProps) {
             : 'opacity-100'
         }`}
         aria-hidden={introActive}
+        inert={introActive}
       >
         <main>{children}</main>
         <PatrickFooter settings={settings} />

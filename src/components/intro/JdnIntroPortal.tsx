@@ -80,6 +80,16 @@ export function JdnIntroPortal({ settings }: JdnIntroPortalProps) {
               setLocalHover(false);
               setLogoHovered(false);
             }}
+            onFocusCapture={() => {
+              setLocalHover(true);
+              setLogoHovered(true);
+            }}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setLocalHover(false);
+                setLogoHovered(false);
+              }
+            }}
           >
             <button
               type="button"
@@ -119,10 +129,11 @@ export function JdnIntroPortal({ settings }: JdnIntroPortalProps) {
                     key={label}
                     href={href}
                     aria-label={label}
+                    tabIndex={revealed ? 0 : -1}
                     target={external ? '_blank' : undefined}
                     rel={external ? 'noopener noreferrer' : undefined}
                     onClick={(e) => e.stopPropagation()}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-border bg-obsidian-base/90 text-crisp transition-colors hover:border-gold hover:text-gold"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/55 bg-obsidian/95 text-pure transition-colors hover:border-gold hover:bg-gold hover:text-obsidian"
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </a>

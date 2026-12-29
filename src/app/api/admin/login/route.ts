@@ -4,6 +4,7 @@ import {
   signSessionToken,
   verifyAdminCredentials,
 } from '@/lib/auth/session';
+import { handleApiError, readJsonWithLimit } from '@/lib/http/api-error';
 import { createRateLimiter, extractClientIp } from '@/lib/security/rate-limit';
 import { adminLoginSchema } from '@/lib/validation/schemas';
 
@@ -12,14 +13,21 @@ const loginLimiter = createRateLimiter({
   maxRequests: 10,
 });
 
+const globalLoginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+});
+
 export function resetLoginRateLimiter(): void {
   loginLimiter.reset();
+  globalLoginLimiter.reset();
 }
 
 export async function POST(request: Request) {
   const ip = extractClientIp(request);
-  const limit = loginLimiter.check(ip);
-  if (!limit.allowed) {
+  const perIpLimit = loginLimiter.check(ip);
+  const globalLimit = globalLoginLimiter.check('global');
+  if (!perIpLimit.allowed || !globalLimit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Too many login attempts. Please try again later.' },
       { status: 429 }
@@ -28,12 +36,9 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { success: false, error: 'Invalid JSON payload.' },
-      { status: 400 }
-    );
+    body = await readJsonWithLimit(request, 16 * 1024);
+  } catch (err) {
+    return handleApiError(err);
   }
 
   const parsed = adminLoginSchema.safeParse(body);
@@ -60,6 +65,6 @@ export async function POST(request: Request) {
     success: true,
     data: { email: parsed.data.email.trim().toLowerCase() },
   });
-  response.headers.set('Set-Cookie', buildSessionCookieHeader(token));
+  response.headers.set('Set-Cookie', buildSessionCookieHeader(token, request));
   return response;
 }

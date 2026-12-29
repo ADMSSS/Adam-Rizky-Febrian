@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Live3DStudio } from './Live3DStudio';
+import { ProjectFragmentsEditor } from './ProjectFragmentsEditor';
 import { UploadDropzone } from './UploadDropzone';
 import {
   DEFAULT_BG3D_CONFIG,
@@ -84,6 +85,16 @@ export function ProjectFormModal({
   const [published, setPublished] = useState(initialProject?.published ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -394,52 +405,11 @@ export function ProjectFormModal({
           </div>
 
           {/* NZN Fragmented Gallery Uploader */}
-          <div className="space-y-3 rounded-xl border border-slate-border bg-obsidian/60 p-4">
-            <span className="block font-mono text-xs text-pure">
-              Fragmented Work Gallery (NZN /work Collage Pieces)
-            </span>
-            <UploadDropzone
-              label="Add Fragment Image (.webp/.png/.jpg)"
-              hint="Upload 2 to 4 visuals for the deconstructed collage cluster."
-              kind="image"
-              folder="fragments"
-              accept=".png,.jpg,.jpeg,.webp"
-              onUploaded={(url) =>
-                setFragments((prev) => [
-                  ...prev,
-                  { url, alt: `${title || 'Project'} visual fragment`, aspect: 'landscape' },
-                ])
-              }
-            />
-            {fragments.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {fragments.map((frag, idx) => (
-                  <div
-                    key={`${frag.url}-${idx}`}
-                    className="relative overflow-hidden rounded-lg border border-slate-border bg-obsidian"
-                  >
-                    <img
-                      src={frag.url}
-                      alt={frag.alt}
-                      width={240}
-                      height={150}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Delete fragment ${idx + 1}`}
-                      onClick={() =>
-                        setFragments((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/90 text-crisp hover:text-gold"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
+          <ProjectFragmentsEditor
+            projectTitle={title}
+            fragments={fragments}
+            onChange={setFragments}
+          />
 
           {/* Live 3D Background Studio */}
           <Live3DStudio

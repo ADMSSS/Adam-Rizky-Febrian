@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAdminSession, UnauthorizedError } from '@/lib/auth/session';
 import {
   StorageValidationError,
-  writeLocalUploadPart,
+  UploadConflictError,
+  writeLocalUploadStream,
 } from '@/lib/storage/local-driver';
 
 export async function PUT(
@@ -19,11 +20,23 @@ export async function PUT(
   }
 
   const { token } = await context.params;
+  let decodedToken: string;
   try {
-    const arrayBuffer = await request.arrayBuffer();
-    await writeLocalUploadPart(decodeURIComponent(token), new Uint8Array(arrayBuffer));
+    decodedToken = decodeURIComponent(token);
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Invalid upload token encoding.' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await writeLocalUploadStream(decodedToken, request);
     return NextResponse.json({ success: true });
   } catch (err) {
+    if (err instanceof UploadConflictError) {
+      return NextResponse.json({ success: false, error: err.message }, { status: 409 });
+    }
     if (err instanceof StorageValidationError) {
       return NextResponse.json({ success: false, error: err.message }, { status: 400 });
     }

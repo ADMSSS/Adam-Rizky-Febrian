@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export const ADMIN_COOKIE_NAME = 'portfolio_admin_session';
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -17,6 +18,51 @@ export interface AdminSession {
   readonly email: string;
 }
 
+function isLocalDevOrTestEnv(): boolean {
+  const env = process.env.NODE_ENV;
+  return env === 'development' || env === 'test';
+}
+
+function isExplicitLocalLoopbackHttp(request?: Request): boolean {
+  if (!request) return false;
+  try {
+    const forwardedProto = request.headers
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      .toLowerCase();
+    if (forwardedProto === 'https') return false;
+    const url = new URL(request.url);
+    return (
+      url.protocol === 'http:' &&
+      (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function shouldUseSecureCookie(request?: Request): boolean {
+  if (request) {
+    const forwardedProto = request.headers
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      .toLowerCase();
+    if (forwardedProto === 'https') return true;
+    try {
+      const url = new URL(request.url);
+      if (url.protocol === 'https:') return true;
+    } catch {
+      // Fall through to env check
+    }
+    if (isExplicitLocalLoopbackHttp(request)) {
+      return false;
+    }
+  }
+  return !isLocalDevOrTestEnv();
+}
+
 function getSessionSecretKey(): Uint8Array {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 32) {
@@ -26,12 +72,24 @@ function getSessionSecretKey(): Uint8Array {
 }
 
 function safeEqualString(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf8');
-  const bufB = Buffer.from(b, 'utf8');
-  if (bufA.length !== bufB.length) {
-    return false;
+  const hashA = crypto.createHash('sha256').update(a, 'utf8').digest();
+  const hashB = crypto.createHash('sha256').update(b, 'utf8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function resolveConfiguredPasswordHash(): string {
+  const b64 = (process.env.ADMIN_PASSWORD_HASH_B64 ?? '').trim();
+  if (b64) {
+    try {
+      const decoded = Buffer.from(b64, 'base64').toString('utf8').trim();
+      if (decoded.startsWith('$2')) {
+        return decoded;
+      }
+    } catch {
+      // Ignore malformed base64 and fall through
+    }
   }
-  return crypto.timingSafeEqual(bufA, bufB);
+  return (process.env.ADMIN_PASSWORD_HASH ?? '').trim();
 }
 
 export async function verifyAdminCredentials(
@@ -44,13 +102,13 @@ export async function verifyAdminCredentials(
   const normalizedInput = email.trim().toLowerCase();
   const emailMatches = safeEqualString(normalizedInput, expectedEmail);
 
-  const hash = (process.env.ADMIN_PASSWORD_HASH ?? '').trim();
+  const hash = resolveConfiguredPasswordHash();
   if (hash) {
     const hashMatches = await bcrypt.compare(password, hash);
     return emailMatches && hashMatches;
   }
 
-  if (process.env.NODE_ENV === 'production') {
+  if (!isLocalDevOrTestEnv()) {
     return false;
   }
 
@@ -95,7 +153,11 @@ export function extractCookieValue(
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     if (key === name) {
-      return decodeURIComponent(part.slice(idx + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;
@@ -135,7 +197,18 @@ export async function requireAdminSession(
   return session;
 }
 
-export function buildSessionCookieHeader(token: string): string {
+export async function requireAdminPageSession(): Promise<AdminSession> {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect('/admin/login');
+  }
+  return session;
+}
+
+export function buildSessionCookieHeader(
+  token: string,
+  request?: Request
+): string {
   const parts = [
     `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -143,13 +216,13 @@ export function buildSessionCookieHeader(token: string): string {
     'SameSite=Lax',
     `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
   ];
-  if (process.env.NODE_ENV === 'production') {
+  if (shouldUseSecureCookie(request)) {
     parts.push('Secure');
   }
   return parts.join('; ');
 }
 
-export function buildClearSessionCookieHeader(): string {
+export function buildClearSessionCookieHeader(request?: Request): string {
   const parts = [
     `${ADMIN_COOKIE_NAME}=`,
     'Path=/',
@@ -157,7 +230,7 @@ export function buildClearSessionCookieHeader(): string {
     'SameSite=Lax',
     'Max-Age=0',
   ];
-  if (process.env.NODE_ENV === 'production') {
+  if (shouldUseSecureCookie(request)) {
     parts.push('Secure');
   }
   return parts.join('; ');

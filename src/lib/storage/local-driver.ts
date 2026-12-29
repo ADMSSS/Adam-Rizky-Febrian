@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { UPLOAD_LIMITS } from '@/lib/validation/schemas';
@@ -28,9 +29,18 @@ export class StorageValidationError extends Error {
   }
 }
 
+export class UploadConflictError extends Error {
+  constructor(message = 'Upload part has already been written.') {
+    super(message);
+    this.name = 'UploadConflictError';
+  }
+}
+
+const STALE_PART_MAX_AGE_MS = 15 * 60 * 1000;
+
 export function getLocalUploadsRoot(): string {
   const configured = process.env.LOCAL_UPLOADS_DIR?.trim() || './data/uploads';
-  return path.resolve(process.cwd(), configured);
+  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), configured);
 }
 
 function getSigningSecret(): string {
@@ -85,6 +95,7 @@ export function resolveSafeMediaPath(
 ): string | null {
   if (segments.length === 0 || segments.length > 4) return null;
 
+  const decodedSegments: string[] = [];
   for (const seg of segments) {
     let decoded: string;
     try {
@@ -104,10 +115,11 @@ export function resolveSafeMediaPath(
     ) {
       return null;
     }
+    decodedSegments.push(decoded);
   }
 
   const canonicalRoot = path.resolve(rootDir);
-  const candidate = path.resolve(canonicalRoot, ...segments);
+  const candidate = path.resolve(canonicalRoot, ...decodedSegments);
   const relative = path.relative(canonicalRoot, candidate);
 
   if (
@@ -121,27 +133,110 @@ export function resolveSafeMediaPath(
   return candidate;
 }
 
-export async function writeLocalUploadPart(
+async function sweepStaleTempParts(tmpDir: string): Promise<void> {
+  try {
+    const entries = await fs.readdir(tmpDir);
+    const cutoff = Date.now() - STALE_PART_MAX_AGE_MS;
+    await Promise.all(
+      entries.map(async (name) => {
+        if (!name.endsWith('.part') && !name.endsWith('.validating')) return;
+        const full = path.join(/*turbopackIgnore: true*/ tmpDir, name);
+        const stat = await fs.lstat(full).catch(() => null);
+        if (stat && stat.isFile() && stat.mtimeMs < cutoff) {
+          await fs.unlink(full).catch(() => {});
+        }
+      })
+    );
+  } catch {
+    // Non-fatal cleanup sweep
+  }
+}
+
+export async function writeLocalUploadStream(
   uploadToken: string,
-  bodyBytes: Uint8Array
+  request: Request
 ): Promise<void> {
   const payload = verifyUploadToken(uploadToken);
   if (!payload) {
     throw new StorageValidationError('Upload token is invalid or expired.');
   }
-  if (bodyBytes.byteLength === 0) {
-    throw new StorageValidationError('Uploaded body is empty.');
-  }
-  if (bodyBytes.byteLength > payload.maxBytes) {
-    throw new StorageValidationError(
-      `File exceeds max allowed size (${Math.round(payload.maxBytes / (1024 * 1024))} MB).`
-    );
+
+  const contentLength = request.headers.get('content-length');
+  if (contentLength) {
+    const declared = Number.parseInt(contentLength, 10);
+    if (Number.isFinite(declared) && declared > payload.maxBytes) {
+      throw new StorageValidationError(
+        `File exceeds max allowed size (${Math.round(payload.maxBytes / (1024 * 1024))} MB).`
+      );
+    }
   }
 
-  const tmpDir = path.join(getLocalUploadsRoot(), 'tmp');
+  const tmpDir = path.join(/*turbopackIgnore: true*/ getLocalUploadsRoot(), 'tmp');
   await fs.mkdir(tmpDir, { recursive: true });
-  const partPath = path.join(tmpDir, `${payload.uploadId}.part`);
-  await fs.writeFile(partPath, bodyBytes);
+  const partPath = path.join(/*turbopackIgnore: true*/ tmpDir, `${payload.uploadId}.part`);
+
+  let handle: fs.FileHandle;
+  try {
+    handle = await fs.open(partPath, 'wx');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'EEXIST') {
+      throw new UploadConflictError('This upload token has already been used.');
+    }
+    throw err;
+  }
+
+  let written = 0;
+  try {
+    const body = request.body;
+    if (body) {
+      const reader = body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value || value.byteLength === 0) continue;
+        written += value.byteLength;
+        if (written > payload.maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new StorageValidationError(
+            `File exceeds max allowed size (${Math.round(payload.maxBytes / (1024 * 1024))} MB).`
+          );
+        }
+        await handle.write(value);
+      }
+    } else {
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      written = bytes.byteLength;
+      if (written > payload.maxBytes) {
+        throw new StorageValidationError(
+          `File exceeds max allowed size (${Math.round(payload.maxBytes / (1024 * 1024))} MB).`
+        );
+      }
+      if (written > 0) {
+        await handle.write(bytes);
+      }
+    }
+
+    if (written === 0) {
+      throw new StorageValidationError('Uploaded body is empty.');
+    }
+  } catch (err) {
+    await handle.close().catch(() => {});
+    await fs.unlink(partPath).catch(() => {});
+    throw err;
+  }
+
+  await handle.close();
+}
+
+async function readHeadBytes(filePath: string, maxBytes: number): Promise<Buffer> {
+  const handle = await fs.open(filePath, 'r');
+  try {
+    const buf = Buffer.alloc(maxBytes);
+    const { bytesRead } = await handle.read(buf, 0, maxBytes, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
 }
 
 export function createLocalStorageProvider(): StorageProvider {
@@ -162,6 +257,9 @@ export function createLocalStorageProvider(): StorageProvider {
           `File size exceeds limit (${Math.round(maxBytes / (1024 * 1024))} MB).`
         );
       }
+
+      const tmpDir = path.join(/*turbopackIgnore: true*/ getLocalUploadsRoot(), 'tmp');
+      void sweepStaleTempParts(tmpDir);
 
       const uploadId = crypto.randomUUID();
       const expiresAtMs = Date.now() + 10 * 60 * 1000;
@@ -192,39 +290,63 @@ export function createLocalStorageProvider(): StorageProvider {
       }
 
       const root = getLocalUploadsRoot();
-      const partPath = path.join(root, 'tmp', `${payload.uploadId}.part`);
+      const partPath = path.join(/*turbopackIgnore: true*/ root, 'tmp', `${payload.uploadId}.part`);
+      const validatingPath = path.join(
+        /*turbopackIgnore: true*/ root,
+        'tmp',
+        `${payload.uploadId}.validating`
+      );
 
-      let buffer: Buffer;
+      // Atomically claim part file before reading/validating (eliminates TOCTOU)
       try {
-        buffer = await fs.readFile(partPath);
+        await fs.rename(partPath, validatingPath);
       } catch {
         throw new StorageValidationError('Uploaded file part not found.');
       }
 
-      if (buffer.length > payload.maxBytes) {
-        await fs.unlink(partPath).catch(() => {});
-        throw new StorageValidationError('Uploaded file exceeds declared limit.');
+      try {
+        const stat = await fs.lstat(validatingPath);
+        if (!stat.isFile() || stat.size === 0 || stat.size > payload.maxBytes) {
+          throw new StorageValidationError('Uploaded file exceeds declared limit or is empty.');
+        }
+
+        // For video/images only read magic header bytes; for 3D models read full container to verify chunks & URIs
+        const validationBuffer =
+          payload.kind === 'model3d'
+            ? await fs.readFile(validatingPath)
+            : await readHeadBytes(validatingPath, 64);
+
+        const validation = validateUploadedBuffer(
+          payload.kind,
+          payload.ext,
+          validationBuffer
+        );
+        if (!validation.ok) {
+          throw new StorageValidationError(validation.error);
+        }
+
+        const targetDir = path.join(/*turbopackIgnore: true*/ root, payload.folder);
+        await fs.mkdir(targetDir, { recursive: true });
+        const finalFilename = `${payload.uploadId}${payload.ext}`;
+        const finalPath = path.join(/*turbopackIgnore: true*/ targetDir, finalFilename);
+
+        if (fsSync.existsSync(finalPath)) {
+          throw new UploadConflictError('Finalized upload target already exists.');
+        }
+
+        await fs.rename(validatingPath, finalPath);
+
+        const storageKey = `${payload.folder}/${finalFilename}`;
+        return {
+          url: `/api/media/${storageKey}`,
+          storageKey,
+          sizeBytes: stat.size,
+          mimeType: validation.mimeType,
+        };
+      } catch (err) {
+        await fs.unlink(validatingPath).catch(() => {});
+        throw err;
       }
-
-      const validation = validateUploadedBuffer(payload.kind, payload.ext, buffer);
-      if (!validation.ok) {
-        await fs.unlink(partPath).catch(() => {});
-        throw new StorageValidationError(validation.error);
-      }
-
-      const targetDir = path.join(root, payload.folder);
-      await fs.mkdir(targetDir, { recursive: true });
-      const finalFilename = `${payload.uploadId}${payload.ext}`;
-      const finalPath = path.join(targetDir, finalFilename);
-      await fs.rename(partPath, finalPath);
-
-      const storageKey = `${payload.folder}/${finalFilename}`;
-      return {
-        url: `/api/media/${storageKey}`,
-        storageKey,
-        sizeBytes: buffer.length,
-        mimeType: validation.mimeType,
-      };
     },
 
     async deleteAsset(storageKey: string): Promise<void> {

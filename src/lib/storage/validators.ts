@@ -17,6 +17,14 @@ export const EXT_TO_MIME: Readonly<Record<string, string>> = {
   '.webm': 'video/webm',
 };
 
+const GLB_CHUNK_JSON = 0x4e4f534a;
+const GLB_CHUNK_BIN = 0x004e4942;
+
+const BUFFER_DATA_URI_RE =
+  /^data:application\/octet-stream;base64,[A-Za-z0-9+/=\s]+$/;
+const IMAGE_DATA_URI_RE =
+  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/;
+
 export function extractAllowedExtension(
   kind: UploadKind,
   filename: string
@@ -34,7 +42,11 @@ function isPng(buf: Buffer): boolean {
     buf[0] === 0x89 &&
     buf[1] === 0x50 &&
     buf[2] === 0x4e &&
-    buf[3] === 0x47
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
   );
 }
 
@@ -64,11 +76,43 @@ function isWebm(buf: Buffer): boolean {
   );
 }
 
-function isBinaryGlb(buf: Buffer): boolean {
-  if (buf.length < 12) return false;
-  const magic = buf.toString('ascii', 0, 4);
-  const version = buf.readUInt32LE(4);
-  return magic === 'glTF' && (version === 1 || version === 2);
+function walkGltfUris(
+  node: unknown,
+  pathStack: readonly string[],
+  depth: number
+): string | null {
+  if (depth > 20) {
+    return 'glTF JSON nesting depth exceeds safe limit.';
+  }
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const err = walkGltfUris(node[i], pathStack, depth + 1);
+      if (err) return err;
+    }
+    return null;
+  }
+  if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (key === 'uri' && typeof value === 'string' && value.trim().length > 0) {
+        const trimmed = value.trim();
+        const isBufferUri = pathStack.length === 1 && pathStack[0] === 'buffers';
+        const isImageUri = pathStack.length === 1 && pathStack[0] === 'images';
+
+        if (isBufferUri && BUFFER_DATA_URI_RE.test(trimmed)) {
+          continue;
+        }
+        if (isImageUri && IMAGE_DATA_URI_RE.test(trimmed)) {
+          continue;
+        }
+
+        return `External or disallowed URI "${trimmed.slice(0, 80)}" is not supported. Please export a self-contained single-file .glb.`;
+      }
+
+      const err = walkGltfUris(value, [...pathStack, key], depth + 1);
+      if (err) return err;
+    }
+  }
+  return null;
 }
 
 function validateEmbeddedGltf(
@@ -94,26 +138,77 @@ function validateEmbeddedGltf(
     return { ok: false, error: 'Missing required glTF asset.version field.' };
   }
 
-  const checkUriList = (entries: unknown, label: string): string | null => {
-    if (!Array.isArray(entries)) return null;
-    for (const entry of entries) {
-      if (entry && typeof entry === 'object' && 'uri' in entry) {
-        const uri = (entry as Record<string, unknown>).uri;
-        if (typeof uri === 'string' && uri.trim().length > 0 && !uri.startsWith('data:')) {
-          return `External ${label} URI "${uri}" is not supported. Please export a single-file .glb or embedded data-URI .gltf.`;
-        }
-      }
-    }
-    return null;
-  };
-
-  const bufferErr = checkUriList(doc.buffers, 'buffer');
-  if (bufferErr) return { ok: false, error: bufferErr };
-
-  const imageErr = checkUriList(doc.images, 'image');
-  if (imageErr) return { ok: false, error: imageErr };
+  const uriErr = walkGltfUris(doc, [], 0);
+  if (uriErr) {
+    return { ok: false, error: uriErr };
+  }
 
   return { ok: true, mimeType: 'model/gltf+json' };
+}
+
+function validateBinaryGlb(
+  buf: Buffer
+): { ok: true; mimeType: string } | { ok: false; error: string } {
+  if (buf.length < 20) {
+    return {
+      ok: false,
+      error: 'Invalid .glb binary header (expected glTF v2 container). Please export as binary .glb.',
+    };
+  }
+
+  const magic = buf.toString('ascii', 0, 4);
+  const version = buf.readUInt32LE(4);
+  const totalLength = buf.readUInt32LE(8);
+
+  if (magic !== 'glTF' || version !== 2) {
+    return {
+      ok: false,
+      error: 'Invalid .glb binary header (expected glTF v2 magic bytes). Please export as binary .glb.',
+    };
+  }
+
+  if (totalLength !== buf.length) {
+    return {
+      ok: false,
+      error: 'Corrupted .glb container length mismatch or trailing bytes detected.',
+    };
+  }
+
+  // Chunk 0 MUST be JSON
+  const jsonChunkLen = buf.readUInt32LE(12);
+  const jsonChunkType = buf.readUInt32LE(16);
+  const jsonStart = 20;
+  const jsonEnd = jsonStart + jsonChunkLen;
+
+  if (jsonChunkType !== GLB_CHUNK_JSON || jsonChunkLen === 0 || jsonEnd > buf.length) {
+    return {
+      ok: false,
+      error: 'Invalid .glb JSON chunk structure.',
+    };
+  }
+
+  const jsonValidation = validateEmbeddedGltf(buf.subarray(jsonStart, jsonEnd));
+  if (!jsonValidation.ok) {
+    return jsonValidation;
+  }
+
+  // Optional Chunk 1 MUST be BIN and align cleanly to end of file
+  if (jsonEnd < buf.length) {
+    if (jsonEnd + 8 > buf.length) {
+      return { ok: false, error: 'Truncated secondary chunk in .glb file.' };
+    }
+    const binChunkLen = buf.readUInt32LE(jsonEnd);
+    const binChunkType = buf.readUInt32LE(jsonEnd + 4);
+    const binEnd = jsonEnd + 8 + binChunkLen;
+    if (binChunkType !== GLB_CHUNK_BIN || binEnd !== buf.length) {
+      return {
+        ok: false,
+        error: 'Invalid secondary chunk or trailing bytes in .glb container.',
+      };
+    }
+  }
+
+  return { ok: true, mimeType: 'model/gltf-binary' };
 }
 
 export function validateUploadedBuffer(
@@ -144,13 +239,7 @@ export function validateUploadedBuffer(
 
   if (kind === 'model3d') {
     if (normalizedExt === '.glb') {
-      return isBinaryGlb(buffer)
-        ? { ok: true, mimeType: 'model/gltf-binary' }
-        : {
-            ok: false,
-            error:
-              'Invalid .glb binary header (expected glTF magic bytes). Please export as binary .glb.',
-          };
+      return validateBinaryGlb(buffer);
     }
     return validateEmbeddedGltf(buffer);
   }

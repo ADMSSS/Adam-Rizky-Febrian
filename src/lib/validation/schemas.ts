@@ -20,7 +20,10 @@ const safeOptionalUrl = z
   .refine(
     (val) => {
       if (val === '') return true;
-      if (val.startsWith('/')) return !val.startsWith('//');
+      if (/[\r\n\t\0]/.test(val)) return false;
+      if (val.startsWith('/')) {
+        return !val.startsWith('//') && !val.startsWith('/\\');
+      }
       try {
         const parsed = new URL(val);
         return parsed.protocol === 'https:' || parsed.protocol === 'http:';
@@ -134,9 +137,19 @@ export const siteSettingsUpdateSchema = z.object({
 });
 
 export const contactMessageSchema = z.object({
-  name: z.string().trim().min(2, 'Please enter your name').max(100),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your name')
+    .max(100)
+    .refine((v) => !/[\r\n]/.test(v), 'Name cannot contain line breaks'),
   email: z.string().trim().email('Please enter a valid email address').max(160),
-  inquiryType: z.string().trim().min(2).max(80),
+  inquiryType: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .refine((v) => !/[\r\n]/.test(v), 'Inquiry type cannot contain line breaks'),
   message: z.string().trim().min(10, 'Message must be at least 10 characters').max(4000),
   website: z.string().max(200).optional().default(''),
 });

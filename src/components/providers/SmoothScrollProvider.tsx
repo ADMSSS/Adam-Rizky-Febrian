@@ -15,7 +15,13 @@ export function SmoothScrollProvider({
   const introActive = shouldShowIntro(pathname);
 
   useEffect(() => {
-    if (effectiveReducedMotion || introActive) {
+    if (
+      effectiveReducedMotion ||
+      introActive ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      typeof ResizeObserver === 'undefined'
+    ) {
       return;
     }
 

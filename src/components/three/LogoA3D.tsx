@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createLogoAThreeShapes } from '@/lib/three/logo-geometry';
@@ -21,6 +21,7 @@ export function LogoA3D({
   const rootRef = useRef<THREE.Group>(null);
   const diamondRef = useRef<THREE.Mesh>(null);
   const { pointer } = useThree();
+  const scaleTarget = useMemo(() => new THREE.Vector3(1.12, 1.12, 1.12), []);
 
   const geometries = useMemo(() => {
     const shapes = createLogoAThreeShapes();
@@ -47,16 +48,22 @@ export function LogoA3D({
     return { rightLeg, leftLeg, diamond };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      geometries.rightLeg.dispose();
+      geometries.leftLeg.dispose();
+      geometries.diamond.dispose();
+    };
+  }, [geometries]);
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
     if (rootRef.current) {
       const targetScale = hovered ? 1.24 : 1.12;
-      rootRef.current.scale.lerp(
-        new THREE.Vector3(targetScale, targetScale, targetScale),
-        reducedMotion ? 1 : 0.08
-      );
+      scaleTarget.set(targetScale, targetScale, targetScale);
+      rootRef.current.scale.lerp(scaleTarget, reducedMotion ? 1 : 0.08);
 
       if (!reducedMotion) {
         const targetRotY = pointer.x * 0.42 + Math.sin(t * 0.65) * 0.12;

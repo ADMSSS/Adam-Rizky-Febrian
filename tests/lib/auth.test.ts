@@ -17,12 +17,28 @@ describe('admin auth & session', () => {
     process.env.ADMIN_EMAIL = 'adamrizkypublik230205@gmail.com';
     process.env.ADMIN_PASSWORD = 'local-dev-password';
     process.env.ADMIN_PASSWORD_HASH = '';
+    process.env.ADMIN_PASSWORD_HASH_B64 = '';
     process.env.ADMIN_SESSION_SECRET = 'test-secret-with-more-than-32-characters-0001';
+    process.env.TRUST_PROXY_HOPS = '1';
     resetLoginRateLimiter();
   });
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
+  });
+
+  it('verifies credentials against ADMIN_PASSWORD_HASH_B64 (immune to dotenv-expand)', async () => {
+    const hash = await bcrypt.hash('b64-protected-pass', 4);
+    process.env.ADMIN_PASSWORD_HASH = '';
+    process.env.ADMIN_PASSWORD_HASH_B64 = Buffer.from(hash, 'utf8').toString('base64');
+    process.env.ADMIN_PASSWORD = 'wrong-fallback-ignored';
+
+    expect(
+      await verifyAdminCredentials('adamrizkypublik230205@gmail.com', 'b64-protected-pass')
+    ).toBe(true);
+    expect(
+      await verifyAdminCredentials('adamrizkypublik230205@gmail.com', 'wrong-fallback-ignored')
+    ).toBe(false);
   });
 
   it('verifies credentials against bcrypt hash when set and rejects wrong password', async () => {
