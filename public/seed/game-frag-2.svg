@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
+  <rect width="640" height="800" fill="#0A0A0D"/>
+  <rect x="48" y="48" width="544" height="704" fill="#050507" stroke="#26262F"/>
+  <g stroke="#C5A059" fill="none" stroke-width="1.5">
+    <path d="M120 620 L320 180 L520 620 Z"/>
+    <path d="M190 540 L320 260 L450 540 Z" stroke="#F5F5F7" stroke-opacity="0.5"/>
+  </g>
+  <text x="86" y="118" fill="#C5A059" font-family="monospace" font-size="16">GLSL RIM SHADER</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
+  <rect width="640" height="800" fill="#050507"/>
+  <rect x="44" y="44" width="552" height="712" fill="#0A0A0D" stroke="#26262F"/>
+  <line x1="44" y1="260" x2="596" y2="260" stroke="#26262F"/>
+  <line x1="44" y1="520" x2="596" y2="520" stroke="#26262F"/>
+  <text x="80" y="140" fill="#C5A059" font-family="monospace" font-size="16" letter-spacing="3">EDGE PIPELINE</text>
+  <text x="80" y="200" fill="#F5F5F7" font-family="sans-serif" font-size="38" font-weight="700">SUB-50MS</text>
+  <circle cx="320" cy="390" r="88" fill="none" stroke="#C5A059" stroke-width="1.5"/>
+  <circle cx="320" cy="390" r="36" fill="#C5A059" opacity="0.22"/>
+  <text x="80" y="610" fill="#8A8A93" font-family="monospace" font-size="15">NEXT.JS / TYPESCRIPT / EDGE</text>
+</svg>

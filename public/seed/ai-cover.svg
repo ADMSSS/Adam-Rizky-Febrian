@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <radialGradient id="g4" cx="68%" cy="54%" r="58%">
+      <stop offset="0%" stop-color="#C5A059" stop-opacity="0.38"/>
+      <stop offset="52%" stop-color="#14141A" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="750" fill="#050507"/>
+  <rect width="1200" height="750" fill="url(#g4)"/>
+  <g stroke="#C5A059" stroke-width="1.4" fill="none">
+    <circle cx="760" cy="250" r="14" fill="#C5A059"/>
+    <circle cx="940" cy="310" r="10" fill="#F5F5F7"/>
+    <circle cx="840" cy="480" r="18" fill="#C5A059"/>
+    <circle cx="660" cy="430" r="10" fill="#F5F5F7"/>
+    <circle cx="990" cy="510" r="12" fill="#C5A059"/>
+    <line x1="760" y1="250" x2="940" y2="310"/>
+    <line x1="940" y1="310" x2="840" y2="480"/>
+    <line x1="840" y1="480" x2="660" y2="430"/>
+    <line x1="660" y1="430" x2="760" y2="250"/>
+    <line x1="760" y1="250" x2="840" y2="480" stroke-dasharray="5 6"/>
+    <line x1="940" y1="310" x2="990" y2="510"/>
+    <line x1="840" y1="480" x2="990" y2="510"/>
+  </g>
+  <text x="108" y="156" fill="#C5A059" font-family="monospace" font-size="18" letter-spacing="4">04 / AI &amp; VISUAL DESIGN</text>
+  <text x="108" y="340" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">LUMEN</text>
+  <text x="108" y="408" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">SYNTHESIS</text>
+  <text x="108" y="472" fill="#8A8A93" font-family="monospace" font-size="16">GENERATIVE AI IMAGE PIPELINE / SAMPLE</text>
+</svg>

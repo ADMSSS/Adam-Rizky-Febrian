@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+  <rect width="800" height="560" fill="#050507"/>
+  <g stroke="#26262F" fill="none">
+    <rect x="64" y="64" width="672" height="432"/>
+    <line x1="64" y1="280" x2="736" y2="280"/>
+  </g>
+  <path d="M120 380 Q 260 120 400 280 T 680 180" fill="none" stroke="#C5A059" stroke-width="2.5"/>
+  <text x="96" y="126" fill="#F5F5F7" font-family="sans-serif" font-size="28" font-weight="700">GESTURE PHYSICS</text>
+  <text x="96" y="454" fill="#8A8A93" font-family="monospace" font-size="15">JETPACK COMPOSE / ROOM / COROUTINES</text>
+</svg>

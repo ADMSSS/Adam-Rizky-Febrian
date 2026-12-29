@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  --color-obsidian: #050507;
+  --color-obsidian-base: #0A0A0D;
+  --color-gold: #C5A059;
+  --color-gold-bright: #E0BF7A;
+  --color-white: #F5F5F7;
+  --color-white-pure: #FFFFFF;
+  --color-slate-surface: #14141A;
+  --color-slate-border: #26262F;
+  --color-slate-muted: #8A8A93;
+}
+
+@theme inline {
+  --color-obsidian: var(--color-obsidian);
+  --color-obsidian-base: var(--color-obsidian-base);
+  --color-gold: var(--color-gold);
+  --color-gold-bright: var(--color-gold-bright);
+  --color-crisp: var(--color-white);
+  --color-pure: var(--color-white-pure);
+  --color-slate-surface: var(--color-slate-surface);
+  --color-slate-border: var(--color-slate-border);
+  --color-slate-muted: var(--color-slate-muted);
+  --font-display: var(--font-syne), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-obsidian);
+    color: var(--color-white);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-white);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: rgba(197, 160, 89, 0.28);
+    color: var(--color-white-pure);
+  }
+}
+
+.cosmic-css-fallback {
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 42%, rgba(197, 160, 89, 0.14) 0%, rgba(10, 10, 13, 0.4) 48%, #050507 82%),
+    radial-gradient(circle at 18% 76%, rgba(245, 245, 247, 0.05) 0%, transparent 40%),
+    #050507;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
