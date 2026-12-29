@@ -2,9 +2,12 @@
 
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { Canvas } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Github, Linkedin, Briefcase, ExternalLink } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
+import { LogoA3D } from '@/components/three/LogoA3D';
+import { WebGLErrorBoundary } from '@/components/three/WebGLErrorBoundary';
 import { soundEngine } from '@/lib/audio/synth';
 import { usePortfolioStore } from '@/lib/store/portfolio-store';
 import type { SiteSettingsDTO } from '@/lib/types';
@@ -16,6 +19,7 @@ interface JdnIntroPortalProps {
 export function JdnIntroPortal({ settings }: JdnIntroPortalProps) {
   const pathname = usePathname() ?? '/';
   const {
+    hydrated,
     shouldShowIntro,
     enterPortal,
     logoHovered,
@@ -46,31 +50,23 @@ export function JdnIntroPortal({ settings }: JdnIntroPortalProps) {
       : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
+  const svgLogoFallback = (
+    <BrandMark className="h-11 w-11 text-[#F4F1EA] transition-transform duration-300 group-hover:scale-105" />
+  );
+
   return (
     <AnimatePresence>
       {visible ? (
         <motion.div
           key="jdn-intro-portal"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: effectiveReducedMotion ? 1 : 1.04 }}
-          transition={{ duration: effectiveReducedMotion ? 0.15 : 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-30 flex flex-col items-center justify-between px-6 py-8 pointer-events-none"
+          exit={{ opacity: 0, scale: effectiveReducedMotion ? 1 : 1.03 }}
+          transition={{ duration: effectiveReducedMotion ? 0.15 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-start pt-8 sm:pt-10"
         >
-          <div className="flex w-full max-w-6xl items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-muted">
-              {settings.displayName}
-            </span>
-            <button
-              type="button"
-              onClick={enterPortal}
-              className="pointer-events-auto rounded-full border border-slate-border bg-obsidian-base/80 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-crisp transition-colors hover:border-gold hover:text-gold"
-            >
-              Skip Intro
-            </button>
-          </div>
-
+          {/* Compact JDN-style top-center bone-white 3D Logo + hover-revealed minimalist social row */}
           <div
-            className="pointer-events-auto flex flex-col items-center"
+            className="pointer-events-auto flex flex-col items-center px-6 pb-4"
             onMouseEnter={() => {
               setLocalHover(true);
               setLogoHovered(true);
@@ -99,59 +95,55 @@ export function JdnIntroPortal({ settings }: JdnIntroPortalProps) {
                 setLocalHover(true);
                 setLogoHovered(true);
               }}
-              className="group relative flex h-56 w-56 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-gold"
+              className="group relative flex h-16 w-16 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-[#F4F1EA]"
             >
-              {graphicsQuality === 'off' ? (
-                <BrandMark className="h-36 w-36 text-gold transition-transform duration-300 group-hover:scale-110" />
+              {hydrated && graphicsQuality !== 'off' ? (
+                <div className="pointer-events-none flex h-28 w-28 shrink-0 items-center justify-center">
+                  <WebGLErrorBoundary fallback={svgLogoFallback}>
+                    <Canvas
+                      dpr={[2, 3]}
+                      camera={{ position: [0, 0, 3.6], fov: 42 }}
+                      gl={{
+                        antialias: true,
+                        alpha: true,
+                        powerPreference: 'high-performance',
+                      }}
+                    >
+                      <LogoA3D
+                        hovered={revealed}
+                        reducedMotion={effectiveReducedMotion}
+                      />
+                    </Canvas>
+                  </WebGLErrorBoundary>
+                </div>
               ) : (
-                <span className="sr-only">Click 3D A monogram to enter portfolio</span>
+                svgLogoFallback
               )}
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-4 rounded-full border transition-all duration-500 ${
-                  revealed
-                    ? 'scale-105 border-gold/45 opacity-100'
-                    : 'scale-95 border-slate-border/30 opacity-40'
-                }`}
-              />
+              <span className="sr-only">Enter Adam Rizky Febrian portfolio</span>
             </button>
 
-            <div className="mt-4 flex min-h-14 flex-col items-center gap-3">
-              <div
-                className={`flex items-center gap-3 transition-all duration-300 ${
-                  revealed
-                    ? 'translate-y-0 opacity-100'
-                    : 'pointer-events-none translate-y-2 opacity-0'
-                }`}
-              >
-                {socials.map(({ label, href, icon: Icon, external }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    aria-label={label}
-                    tabIndex={revealed ? 0 : -1}
-                    target={external ? '_blank' : undefined}
-                    rel={external ? 'noopener noreferrer' : undefined}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/55 bg-obsidian/95 text-pure transition-colors hover:border-gold hover:bg-gold hover:text-obsidian"
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-
-              <span className="font-mono text-[11px] uppercase tracking-[0.34em] text-slate-muted">
-                {revealed ? 'CLICK TO ENTER' : 'HOVER OR CLICK LOGO'}
-              </span>
+            <div
+              className={`mt-2 flex items-center gap-5 transition-all duration-300 ${
+                revealed
+                  ? 'translate-y-0 opacity-100'
+                  : 'pointer-events-none -translate-y-1 opacity-0'
+              }`}
+            >
+              {socials.map(({ label, href, icon: Icon, external }) => (
+                <a
+                  key={label}
+                  href={href}
+                  aria-label={label}
+                  tabIndex={revealed ? 0 : -1}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex h-8 w-8 items-center justify-center text-[#F4F1EA]/65 transition-colors duration-200 hover:text-pure"
+                >
+                  <Icon className="h-[15px] w-[15px]" aria-hidden="true" />
+                </a>
+              ))}
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-muted">
-            <span>Move cursor to orbit space</span>
-            <span aria-hidden="true">/</span>
-            <span>Hover logo for direct links</span>
-            <span aria-hidden="true">/</span>
-            <span>Click A to enter</span>
           </div>
         </motion.div>
       ) : null}

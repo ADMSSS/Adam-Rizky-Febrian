@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createLogoAThreeShapes } from '@/lib/three/logo-geometry';
 
 interface LogoA3DProps {
   readonly hovered: boolean;
   readonly reducedMotion: boolean;
-  readonly onHoverChange: (hovered: boolean) => void;
-  readonly onEnter: () => void;
+  readonly onHoverChange?: (hovered: boolean) => void;
+  readonly onEnter?: () => void;
 }
 
 export function LogoA3D({
@@ -20,30 +20,31 @@ export function LogoA3D({
 }: LogoA3DProps) {
   const rootRef = useRef<THREE.Group>(null);
   const diamondRef = useRef<THREE.Mesh>(null);
-  const { pointer } = useThree();
-  const scaleTarget = useMemo(() => new THREE.Vector3(1.12, 1.12, 1.12), []);
+  const scaleTarget = useMemo(() => new THREE.Vector3(0.62, 0.62, 0.62), []);
+  const subtlePhaseRef = useRef(0);
 
+  // High-definition bevel & curve tessellation for razor-sharp edges
   const geometries = useMemo(() => {
     const shapes = createLogoAThreeShapes();
     const extrudeOpts: THREE.ExtrudeGeometryOptions = {
-      depth: 0.16,
+      depth: 0.22,
       bevelEnabled: true,
-      bevelThickness: 0.028,
-      bevelSize: 0.018,
-      bevelSegments: 3,
-      curveSegments: 8,
+      bevelThickness: 0.024,
+      bevelSize: 0.015,
+      bevelSegments: 8,
+      curveSegments: 24,
     };
 
     const rightLeg = new THREE.ExtrudeGeometry(shapes.rightLeg, extrudeOpts);
     const leftLeg = new THREE.ExtrudeGeometry(shapes.leftLeg, extrudeOpts);
     const diamond = new THREE.ExtrudeGeometry(shapes.diamond, {
       ...extrudeOpts,
-      depth: 0.2,
+      depth: 0.26,
     });
 
-    rightLeg.translate(0, 0, -0.08);
-    leftLeg.translate(0, 0, -0.08);
-    diamond.translate(0, 0, -0.1);
+    rightLeg.translate(0, 0, -0.11);
+    leftLeg.translate(0, 0, -0.11);
+    diamond.translate(0, 0, -0.13);
 
     return { rightLeg, leftLeg, diamond };
   }, []);
@@ -61,33 +62,36 @@ export function LogoA3D({
     const t = state.clock.elapsedTime;
 
     if (rootRef.current) {
-      const targetScale = hovered ? 1.24 : 1.12;
+      // Compact scale inside oversampled HD canvas so edges stay razor-crisp
+      const targetScale = hovered ? 0.66 : 0.62;
       scaleTarget.set(targetScale, targetScale, targetScale);
       rootRef.current.scale.lerp(scaleTarget, reducedMotion ? 1 : 0.08);
 
       if (!reducedMotion) {
-        const targetRotY = pointer.x * 0.42 + Math.sin(t * 0.65) * 0.12;
-        const targetRotX = -pointer.y * 0.22 + Math.cos(t * 0.5) * 0.05;
+        // Ultra-subtle micro-rotation: barely felt at a glance, visible upon close inspection
+        subtlePhaseRef.current += dt * (hovered ? 0.52 : 0.26);
+        const targetRotY =
+          Math.sin(subtlePhaseRef.current) * (hovered ? 0.13 : 0.075);
+        const targetRotX = Math.cos(t * 0.3) * (hovered ? 0.04 : 0.022);
         rootRef.current.rotation.y = THREE.MathUtils.lerp(
           rootRef.current.rotation.y,
           targetRotY,
-          0.08
+          0.06
         );
         rootRef.current.rotation.x = THREE.MathUtils.lerp(
           rootRef.current.rotation.x,
           targetRotX,
-          0.08
+          0.06
         );
-        rootRef.current.position.y = Math.sin(t * 1.1) * 0.06;
       }
     }
 
     if (diamondRef.current && !reducedMotion) {
-      diamondRef.current.rotation.y += dt * (hovered ? 1.6 : 0.45);
-      diamondRef.current.position.z = THREE.MathUtils.lerp(
-        diamondRef.current.position.z,
-        hovered ? 0.14 : 0.02,
-        0.1
+      const diamondTargetY = Math.sin(t * 0.42) * (hovered ? 0.14 : 0.06);
+      diamondRef.current.rotation.y = THREE.MathUtils.lerp(
+        diamondRef.current.rotation.y,
+        diamondTargetY,
+        0.06
       );
     }
   });
@@ -95,51 +99,67 @@ export function LogoA3D({
   return (
     <group
       ref={rootRef}
-      position={[0, 0.2, 0]}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        onHoverChange(true);
-      }}
-      onPointerOut={(e) => {
-        e.stopPropagation();
-        onHoverChange(false);
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onEnter();
-      }}
+      scale={0.62}
+      onPointerOver={
+        onHoverChange
+          ? (e) => {
+              e.stopPropagation();
+              onHoverChange(true);
+            }
+          : undefined
+      }
+      onPointerOut={
+        onHoverChange
+          ? (e) => {
+              e.stopPropagation();
+              onHoverChange(false);
+            }
+          : undefined
+      }
+      onClick={
+        onEnter
+          ? (e) => {
+              e.stopPropagation();
+              onEnter();
+            }
+          : undefined
+      }
     >
-      <pointLight
-        position={[0, 0.15, 1.8]}
-        intensity={hovered ? 18 : 9}
-        color="#E0BF7A"
-        distance={7}
-      />
+      <ambientLight intensity={0.86} color="#F5F2EB" />
+      <directionalLight position={[2.2, 3.2, 4.2]} intensity={2.0} color="#FFFFFF" />
+      <directionalLight position={[-2.8, -1.5, 3]} intensity={0.9} color="#E6E1D6" />
+
       <mesh geometry={geometries.rightLeg}>
-        <meshStandardMaterial
-          color="#C5A059"
-          emissive="#C5A059"
-          emissiveIntensity={hovered ? 0.34 : 0.16}
-          metalness={0.88}
-          roughness={0.22}
+        <meshPhysicalMaterial
+          color="#F4F1EA"
+          emissive="#EDE9DF"
+          emissiveIntensity={hovered ? 0.24 : 0.14}
+          metalness={0.18}
+          roughness={0.28}
+          clearcoat={0.35}
+          clearcoatRoughness={0.25}
         />
       </mesh>
       <mesh geometry={geometries.leftLeg}>
-        <meshStandardMaterial
-          color="#C5A059"
-          emissive="#C5A059"
-          emissiveIntensity={hovered ? 0.34 : 0.16}
-          metalness={0.88}
-          roughness={0.22}
+        <meshPhysicalMaterial
+          color="#F4F1EA"
+          emissive="#EDE9DF"
+          emissiveIntensity={hovered ? 0.24 : 0.14}
+          metalness={0.18}
+          roughness={0.28}
+          clearcoat={0.35}
+          clearcoatRoughness={0.25}
         />
       </mesh>
       <mesh ref={diamondRef} geometry={geometries.diamond}>
-        <meshStandardMaterial
-          color="#E0BF7A"
-          emissive="#E0BF7A"
-          emissiveIntensity={hovered ? 0.65 : 0.28}
-          metalness={0.94}
-          roughness={0.12}
+        <meshPhysicalMaterial
+          color="#F8F6F0"
+          emissive="#F4F1EA"
+          emissiveIntensity={hovered ? 0.36 : 0.22}
+          metalness={0.22}
+          roughness={0.2}
+          clearcoat={0.45}
+          clearcoatRoughness={0.18}
         />
       </mesh>
     </group>

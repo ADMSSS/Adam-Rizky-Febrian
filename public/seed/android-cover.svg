@@ -1,19 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
   <defs>
-    <radialGradient id="g2" cx="28%" cy="68%" r="62%">
-      <stop offset="0%" stop-color="#C5A059" stop-opacity="0.32"/>
-      <stop offset="60%" stop-color="#14141A" stop-opacity="0.65"/>
+    <radialGradient id="ag" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#E0BF7A" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#14141A" stop-opacity="0.92"/>
       <stop offset="100%" stop-color="#050507" stop-opacity="1"/>
     </radialGradient>
   </defs>
-  <rect width="1200" height="750" fill="#050507"/>
-  <rect width="1200" height="750" fill="url(#g2)"/>
-  <rect x="740" y="100" width="290" height="550" rx="34" fill="#0A0A0D" stroke="#C5A059" stroke-width="2"/>
-  <rect x="762" y="138" width="246" height="474" rx="20" fill="#14141A" stroke="#26262F"/>
-  <circle cx="885" cy="325" r="76" fill="none" stroke="#C5A059" stroke-width="2"/>
-  <path d="M845 325 L875 355 L930 295" fill="none" stroke="#F5F5F7" stroke-width="3"/>
-  <text x="108" y="156" fill="#C5A059" font-family="monospace" font-size="18" letter-spacing="4">02 / ANDROID &amp; MOBILE</text>
-  <text x="108" y="340" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">KINETIC</text>
-  <text x="108" y="408" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">PULSE OS</text>
-  <text x="108" y="472" fill="#8A8A93" font-family="monospace" font-size="16">KOTLIN COMPOSE / OFFLINE-FIRST / SAMPLE</text>
+  <rect width="1200" height="750" fill="url(#ag)"/>
+  <text x="96" y="160" fill="#E0BF7A" font-family="monospace" font-size="18" letter-spacing="5">02 / NATIVE ANDROID</text>
+  <text x="96" y="242" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="72">KINETIC</text>
+  <text x="96" y="318" fill="#C5A059" font-family="sans-serif" font-weight="800" font-size="72">PULSE</text>
+  <rect x="96" y="368" width="420" height="2" fill="#C5A059" fill-opacity="0.6"/>
+  <text x="96" y="420" fill="#F5F5F7" font-family="monospace" font-size="18">KOTLIN · JETPACK COMPOSE · OFFLINE SYNC</text>
+  <!-- Elevated Android Device Mockup -->
+  <rect x="650" y="74" width="320" height="602" rx="44" fill="#0A0A0D" stroke="#E0BF7A" stroke-width="3"/>
+  <rect x="674" y="114" width="272" height="522" rx="28" fill="#14141A"/>
+  <rect x="768" y="92" width="84" height="10" rx="5" fill="#26262F"/>
+  <rect x="700" y="148" width="220" height="128" rx="18" fill="#C5A059"/>
+  <text x="724" y="196" fill="#050507" font-family="monospace" font-weight="700" font-size="14">SYNC STATUS</text>
+  <text x="724" y="248" fill="#050507" font-family="sans-serif" font-weight="800" font-size="42">120 HZ</text>
+  <rect x="700" y="298" width="220" height="148" rx="18" fill="#0A0A0D" stroke="#26262F"/>
+  <path d="M724 410 L768 370 L812 392 L858 334 L896 352" fill="none" stroke="#E0BF7A" stroke-width="4"/>
+  <rect x="700" y="468" width="102" height="136" rx="18" fill="#F5F5F7"/>
+  <rect x="818" y="468" width="102" height="136" rx="18" fill="#0A0A0D" stroke="#C5A059" stroke-opacity="0.6"/>
 </svg>

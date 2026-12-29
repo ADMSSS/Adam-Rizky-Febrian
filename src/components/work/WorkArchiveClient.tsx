@@ -42,7 +42,7 @@ export function WorkArchiveClient({ projects }: WorkArchiveClientProps) {
   }, [projects, category]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-6 pt-28 pb-24 sm:px-10 lg:px-14">
+    <div className="mx-auto w-full max-w-7xl px-6 pt-36 pb-24 sm:px-10 lg:px-14">
       <div className="mb-10 flex flex-col justify-between gap-6 border-b border-slate-border pb-8 md:flex-row md:items-end">
         <div className="space-y-3">
           <p className="font-mono text-xs uppercase tracking-[0.26em] text-gold">
@@ -148,10 +148,14 @@ export function WorkArchiveClient({ projects }: WorkArchiveClientProps) {
               <motion.article
                 key={project.id}
                 data-testid={`cluster-${project.slug}`}
-                initial={effectiveReducedMotion ? false : { opacity: 0, y: 36 }}
+                initial={
+                  effectiveReducedMotion || idx === 0
+                    ? false
+                    : { opacity: 0, y: 28 }
+                }
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.45 }}
                 onMouseEnter={() => {
                   setHoveredProject(project);
                   soundEngine.playHover();

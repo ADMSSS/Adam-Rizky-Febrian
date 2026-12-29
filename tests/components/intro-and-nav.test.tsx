@@ -162,6 +162,25 @@ describe('JDN Intro Portal, Adam Settings Bar & CosmicStage', () => {
     expect(screen.queryByTestId('mock-r3f-canvas')).not.toBeInTheDocument();
   });
 
+  it('renders optical peripheral blur overlay during intro and hides it on /work', async () => {
+    const { rerender } = render(
+      <PortfolioProvider>
+        <CosmicStage pathname="/" />
+      </PortfolioProvider>
+    );
+    expect(await screen.findByTestId('intro-peripheral-blur')).toBeInTheDocument();
+
+    mockPathname = '/work';
+    rerender(
+      <PortfolioProvider>
+        <CosmicStage pathname="/work" />
+      </PortfolioProvider>
+    );
+    await waitFor(() => {
+      expect(screen.queryByTestId('intro-peripheral-blur')).not.toBeInTheDocument();
+    });
+  });
+
   it('catches corrupted GLB errors gracefully in GlbModelViewer ErrorBoundary', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(

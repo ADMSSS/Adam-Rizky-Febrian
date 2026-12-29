@@ -101,8 +101,8 @@ describe('Final Review UI & Hydration Regressions', () => {
     const hiddenMainWrapper = container.querySelector('[aria-hidden="true"] main')?.parentElement;
     expect(hiddenMainWrapper?.hasAttribute('inert')).toBe(true);
 
-    // Enter portal and open AdamSettingsBar dialog
-    fireEvent.click(screen.getByRole('button', { name: /skip intro/i }));
+    // Enter portal via 3D Logo A and open AdamSettingsBar dialog
+    fireEvent.click(screen.getByRole('button', { name: /enter portfolio/i }));
     fireEvent.click(await screen.findByRole('button', { name: /open menu/i }));
 
     const dialog = screen.getByRole('dialog');

@@ -132,7 +132,7 @@ describe('Home page sections & Patrick footer', () => {
 
   it('renders Adam showreel fallback canvas when no video URL is configured', () => {
     render(<ShowreelSection settings={SETTINGS} />);
-    expect(screen.getByText(/showreel preview/i)).toBeInTheDocument();
+    expect(screen.getByText(/showreel \/ 2026/i)).toBeInTheDocument();
   });
 
   it('filters projects by discipline and syncs hovered project to 3D store', () => {

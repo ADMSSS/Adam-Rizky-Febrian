@@ -15,6 +15,14 @@ export function SmoothScrollProvider({
   const introActive = shouldShowIntro(pathname);
 
   useEffect(() => {
+    try {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } catch {
+      // Ignore in non-browser environments
+    }
+  }, [pathname]);
+
+  useEffect(() => {
     if (
       effectiveReducedMotion ||
       introActive ||
@@ -30,6 +38,7 @@ export function SmoothScrollProvider({
       smoothWheel: true,
       touchMultiplier: 1.4,
     });
+    lenis.scrollTo(0, { immediate: true });
 
     let rafId = 0;
     const raf = (time: number) => {
@@ -42,7 +51,7 @@ export function SmoothScrollProvider({
       window.cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, [effectiveReducedMotion, introActive]);
+  }, [effectiveReducedMotion, introActive, pathname]);
 
   return <>{children}</>;
 }

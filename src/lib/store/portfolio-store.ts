@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { soundEngine } from '@/lib/audio/synth';
+import { introAudio } from '@/lib/audio/intro-audio';
 import type { ProjectDTO } from '@/lib/types';
 
 export type GraphicsQuality = 'high' | 'balanced' | 'off';
@@ -196,6 +197,7 @@ export function PortfolioProvider({
     audioEnabledRef.current = next;
     setAudioEnabled(next);
     soundEngine.setEnabled(next);
+    introAudio.setMuted(!next);
     if (next) {
       soundEngine.playClick();
     }

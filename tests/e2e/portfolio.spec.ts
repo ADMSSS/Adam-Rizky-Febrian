@@ -97,7 +97,7 @@ test.describe('Adam Rizky Febrian Portfolio E2E', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
-    await page.getByRole('button', { name: /skip intro/i }).click();
+    await page.getByRole('button', { name: /enter portfolio/i }).click();
 
     // Submit contact form
     const uniqueEmail = `e2e-${Date.now()}@example.org`;
@@ -155,7 +155,7 @@ test.describe('Adam Rizky Febrian Portfolio E2E', () => {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.goto('/');
-    await page.getByRole('button', { name: /skip intro/i }).click();
+    await page.getByRole('button', { name: /enter portfolio/i }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForTimeout(750);
     await captureShot(page, '07-mobile-390-home');
