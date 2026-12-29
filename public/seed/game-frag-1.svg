@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+  <rect width="800" height="560" fill="#050507"/>
+  <g stroke="#26262F" fill="none">
+    <ellipse cx="400" cy="280" rx="280" ry="120" transform="rotate(-18 400 280)"/>
+    <ellipse cx="400" cy="280" rx="280" ry="120" transform="rotate(18 400 280)" stroke="#C5A059"/>
+  </g>
+  <polygon points="400,190 470,280 400,370 330,280" fill="#14141A" stroke="#F5F5F7" stroke-width="1.8"/>
+  <text x="64" y="504" fill="#8A8A93" font-family="monospace" font-size="15">PROCEDURAL ARENA / 60 FPS TARGET</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+  <rect width="800" height="560" fill="#0A0A0D"/>
+  <rect x="48" y="48" width="704" height="464" fill="#050507" stroke="#26262F"/>
+  <circle cx="400" cy="280" r="150" fill="none" stroke="#C5A059" stroke-width="1.6"/>
+  <circle cx="400" cy="280" r="96" fill="none" stroke="#F5F5F7" stroke-opacity="0.4"/>
+  <circle cx="400" cy="280" r="42" fill="#C5A059" opacity="0.28"/>
+  <text x="80" y="102" fill="#C5A059" font-family="monospace" font-size="15">DIFFUSION / CONTROLNET</text>
+</svg>

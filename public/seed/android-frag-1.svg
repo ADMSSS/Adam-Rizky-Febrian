@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
+  <rect width="640" height="800" fill="#0A0A0D"/>
+  <rect x="130" y="64" width="380" height="672" rx="40" fill="#050507" stroke="#26262F" stroke-width="2"/>
+  <rect x="160" y="128" width="320" height="190" rx="14" fill="#14141A" stroke="#C5A059" stroke-opacity="0.5"/>
+  <rect x="160" y="348" width="150" height="150" rx="14" fill="#14141A" stroke="#26262F"/>
+  <rect x="330" y="348" width="150" height="150" rx="14" fill="#14141A" stroke="#26262F"/>
+  <rect x="160" y="528" width="320" height="130" rx="14" fill="#14141A" stroke="#26262F"/>
+  <text x="188" y="210" fill="#C5A059" font-family="monospace" font-size="15">SENSOR TELEMETRY</text>
+  <text x="188" y="268" fill="#F5F5F7" font-family="sans-serif" font-size="40" font-weight="700">120 HZ</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <radialGradient id="g2" cx="28%" cy="68%" r="62%">
+      <stop offset="0%" stop-color="#C5A059" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#14141A" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="750" fill="#050507"/>
+  <rect width="1200" height="750" fill="url(#g2)"/>
+  <rect x="740" y="100" width="290" height="550" rx="34" fill="#0A0A0D" stroke="#C5A059" stroke-width="2"/>
+  <rect x="762" y="138" width="246" height="474" rx="20" fill="#14141A" stroke="#26262F"/>
+  <circle cx="885" cy="325" r="76" fill="none" stroke="#C5A059" stroke-width="2"/>
+  <path d="M845 325 L875 355 L930 295" fill="none" stroke="#F5F5F7" stroke-width="3"/>
+  <text x="108" y="156" fill="#C5A059" font-family="monospace" font-size="18" letter-spacing="4">02 / ANDROID &amp; MOBILE</text>
+  <text x="108" y="340" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">KINETIC</text>
+  <text x="108" y="408" fill="#F5F5F7" font-family="sans-serif" font-size="56" font-weight="700">PULSE OS</text>
+  <text x="108" y="472" fill="#8A8A93" font-family="monospace" font-size="16">KOTLIN COMPOSE / OFFLINE-FIRST / SAMPLE</text>
+</svg>
