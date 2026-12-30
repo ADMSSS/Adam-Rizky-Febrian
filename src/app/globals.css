@@ -82,8 +82,39 @@
     #030406;
 }
 
+@keyframes black-hole-disk-spin {
+  from {
+    transform: rotate(-18deg) scaleY(0.46) rotate(0deg);
+  }
+  to {
+    transform: rotate(-18deg) scaleY(0.46) rotate(360deg);
+  }
+}
+
+@keyframes black-hole-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.black-hole-disk {
+  animation: black-hole-disk-spin 3.8s linear infinite;
+}
+
+.black-hole-ring {
+  animation: black-hole-ring-spin 7s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .black-hole-disk,
+  .black-hole-ring {
+    animation: none;
   }
 }

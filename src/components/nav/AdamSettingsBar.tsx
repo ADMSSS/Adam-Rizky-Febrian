@@ -281,14 +281,6 @@ export function AdamSettingsBar() {
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     Replay Intro
                   </button>
-
-                  <Link
-                    href="/admin"
-                    onClick={() => setSettingsOpen(false)}
-                    className="font-mono text-xs uppercase tracking-[0.16em] text-slate-muted transition-colors hover:text-gold"
-                  >
-                    Admin Studio
-                  </Link>
                 </div>
               </div>
             </motion.div>

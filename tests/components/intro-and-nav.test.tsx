@@ -139,6 +139,7 @@ describe('JDN Intro Portal, Adam Settings Bar & CosmicStage', () => {
     expect(screen.getByText('01')).toBeInTheDocument();
     expect(screen.getByText('02')).toBeInTheDocument();
     expect(screen.getByText('05')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
 
     const qualityGroup = screen.getByRole('group', { name: /3d graphics/i });
     const offBtn = within(qualityGroup).getByRole('button', { name: /^off$/i });

@@ -28,7 +28,7 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
 
       {experiences.length === 0 ? (
         <div className="rounded-xl border border-slate-border bg-obsidian-base/75 p-8 font-mono text-sm text-slate-muted">
-          No experience entries published yet. Add roles inside `/admin/content`.
+          Experience timeline coming soon.
         </div>
       ) : (
         <ol className="relative border-l border-slate-border pl-6 sm:pl-10">

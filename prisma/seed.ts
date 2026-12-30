@@ -39,15 +39,15 @@ const SEED_PROJECTS = [
       'Sample full-stack web storefront and real-time inventory dashboard engineered for low-latency checkout flows.',
     caseStudyMd: [
       '## Overview',
-      'Sample case study ready to edit in `/admin`. Built to demonstrate structured full-stack engineering across storefront UX, transactional APIs, and responsive state synchronization.',
+      'Sample case study demonstrating structured full-stack engineering across storefront UX, transactional APIs, and responsive state synchronization.',
       '',
       '## Architecture',
       '- Server-rendered catalog with optimistic cart updates and strict schema validation.',
       '- Modular repository abstraction isolating storage and database layers.',
       '- Accessible keyboard navigation and responsive mobile ergonomics.',
       '',
-      '## Replace With Your Work',
-      'Open `/admin/projects` to swap this sample entry with your live web engineering case study, cover media, fragmented archive gallery, and custom `.glb` 3D background model.',
+      '## Scope',
+      'Covers live web engineering architecture, interactive cover media, fragmented archive layouts, and custom `.glb` 3D background scenes.',
     ].join('\n'),
     techStackJson: JSON.stringify(['Next.js', 'TypeScript', 'PostgreSQL', 'Tailwind CSS']),
     metricsJson: JSON.stringify([
@@ -80,7 +80,7 @@ const SEED_PROJECTS = [
       'Sample native Android application focused on offline-first synchronization, fluid Compose motion, and crisp ergonomics.',
     caseStudyMd: [
       '## Overview',
-      'Sample Android case study ready to replace in `/admin`. Demonstrates structured mobile architecture with local persistence and gesture-driven UI.',
+      'Sample Android case study demonstrating structured mobile architecture with local persistence and gesture-driven UI.',
       '',
       '## Technical Focus',
       '- Kotlin + Jetpack Compose with unidirectional state management.',
@@ -118,12 +118,12 @@ const SEED_PROJECTS = [
       'Sample real-time 3D interactive arena exploring custom shaders, responsive physics, and atmospheric lighting.',
     caseStudyMd: [
       '## Overview',
-      'Sample Game Dev & 3D showcase ready for your real builds in `/admin`. Highlights real-time rendering pipelines, gameplay loops, and interactive camera work.',
+      'Sample Game Dev & 3D showcase highlighting real-time rendering pipelines, gameplay loops, and interactive camera work.',
       '',
       '## Highlights',
       '- Custom metallic rim shaders calibrated for obsidian-and-gold contrast.',
       '- Deterministic physics stepping with responsive gamepad and keyboard controls.',
-      '- Designed to pair with uploaded `.glb` hero assets inside the Admin 3D Studio.',
+      '- Designed to pair with custom `.glb` hero assets and real-time procedural lighting.',
     ].join('\n'),
     techStackJson: JSON.stringify(['Unity / WebGL', 'C#', 'GLSL', 'Three.js']),
     metricsJson: JSON.stringify([
@@ -156,7 +156,7 @@ const SEED_PROJECTS = [
       'Sample applied AI and generative visual direction workflow combining reproducible image pipelines with production UI.',
     caseStudyMd: [
       '## Overview',
-      'Sample AI & Visual Design case study ready to update in `/admin`. Covers custom generative image workflows, style consistency, and model integration.',
+      'Sample AI & Visual Design case study covering custom generative image workflows, style consistency, and model integration.',
       '',
       '## Workflow Architecture',
       '- Structured prompt and ControlNet pipeline for cohesive art direction.',
@@ -232,7 +232,7 @@ const SEED_EXPERIENCES = [
     role: 'Independent Multidisciplinary Builder (Sample)',
     organization: 'Freelance & Studio Collaborations',
     summary:
-      'Delivering full-stack web products, Android builds, interactive 3D experiments, and custom AI visual workflows for clients. Edit this entry in /admin/content.',
+      'Delivering full-stack web products, Android builds, interactive 3D experiments, and custom AI visual workflows for clients.',
     sortOrder: 1,
   },
   {
@@ -241,7 +241,7 @@ const SEED_EXPERIENCES = [
     role: 'Web & Mobile Engineer (Sample)',
     organization: 'Selected Client Engagements',
     summary:
-      'Shipped production web dashboards and companion Android apps with clean API contracts and responsive UI architecture. Edit this entry in /admin/content.',
+      'Shipped production web dashboards and companion Android apps with clean API contracts and responsive UI architecture.',
     sortOrder: 2,
   },
   {
@@ -250,7 +250,7 @@ const SEED_EXPERIENCES = [
     role: 'Game Dev & Generative AI Creator (Sample)',
     organization: 'Interactive & Creative R&D',
     summary:
-      'Prototyped 3D game mechanics, real-time shaders, and custom generative AI image pipelines for digital media concepts. Edit this entry in /admin/content.',
+      'Prototyped 3D game mechanics, real-time shaders, and custom generative AI image pipelines for digital media concepts.',
     sortOrder: 3,
   },
 ];

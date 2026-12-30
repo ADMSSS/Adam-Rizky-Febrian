@@ -121,11 +121,14 @@ describe('Home page sections & Patrick footer', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders Patrick minimalist hero with Adam Rizky Febrian, availability badge, and no CV button', () => {
+  it('renders Patrick minimalist hero with Adam Rizky Febrian, availability badge, black hole cursor, and no CV button', () => {
     render(<HeroSection settings={SETTINGS} />);
     expect(screen.getAllByText(/Adam Rizky Febrian/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Available for Work & Freelance')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CraftingCode,');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Crafting Code, Interactive Worlds & Applied AI'
+    );
+    expect(screen.getByTestId('hero-black-hole-cursor')).toBeInTheDocument();
     expect(screen.queryByText(/download cv/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/resume/i)).not.toBeInTheDocument();
   });
@@ -165,6 +168,7 @@ describe('Home page sections & Patrick footer', () => {
       </PortfolioProvider>
     );
 
+    expect(screen.getByTestId('capabilities-deck')).toBeInTheDocument();
     expect(screen.getByText('01/04')).toBeInTheDocument();
     expect(screen.getByText('04/04')).toBeInTheDocument();
     expect(screen.getByText('WEB & SOFTWARE')).toBeInTheDocument();
@@ -201,9 +205,13 @@ describe('Home page sections & Patrick footer', () => {
     );
   });
 
-  it('renders Patrick footer giant wordmark and conditionally displays Fiverr/Upwork links', () => {
-    const { rerender } = render(<PatrickFooter settings={SETTINGS} />);
+  it('renders pure-black Patrick footer with giant wordmark, NO public Admin link, and conditional Fiverr/Upwork', () => {
+    const { container, rerender } = render(<PatrickFooter settings={SETTINGS} />);
+    const footer = container.querySelector('footer');
+    expect(footer?.className).toContain('min-h-screen');
+    expect(footer?.className).toContain('bg-black');
     expect(screen.getByText(/^adamrizky$/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /fiverr/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /upwork/i })).not.toBeInTheDocument();
 
